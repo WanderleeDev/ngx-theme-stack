@@ -1,5 +1,38 @@
 # Changelog
 
+# [4.0.0-next.0](https://github.com/WanderleeDev/ngx-theme-stack/compare/v3.10.0...v4.0.0-next.0) (2026-12-30)
+
+
+* refactor(lib)!: narrow public API and finish v4 cleanup ([d3000c1](https://github.com/WanderleeDev/ngx-theme-stack/commit/d3000c1d5d634897831a3ab005d5191303e9a174))
+* refactor(lib)!: tighten theme types and split input options ([3e3999c](https://github.com/WanderleeDev/ngx-theme-stack/commit/3e3999c2122897e9ccfb029d1f748916af01be6c))
+* feat(lib)!: move theme resolution into CoreThemeService ([cb88276](https://github.com/WanderleeDev/ngx-theme-stack/commit/cb88276be2c158b12546b25686d3bf60af02ade0))
+
+
+### Bug Fixes
+
+* **schematics:** keep built-in schemes in anti-flash and dedupe themes ([1d94465](https://github.com/WanderleeDev/ngx-theme-stack/commit/1d9446552d7f9c32ee4e2de5ce267ac2e8031afc))
+
+
+### Features
+
+* **docs:** integrate Astro documentation and remove demo ([f2fdaf5](https://github.com/WanderleeDev/ngx-theme-stack/commit/f2fdaf55d2276e1282a1fca9d0aa0094f2400217))
+
+
+### BREAKING CHANGES
+
+* NGX_THEME_STACK_CONFIG, DEFAULT_NG_CONFIG and NgConfig are no
+longer exported from the package root; provideThemeStack() now declares a
+Provider return type; and ThemeCycleService.preceding now returns the last theme
+when the current theme is not in the cycle.
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+* NgConfig fields are now readonly, provideThemeStack accepts
+NgThemeStackOptions, and NgThemeOption/NgThemeInput are generic.
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+* NgConfig.resolvedThemes was removed from the public config and
+token, themeNames was removed from CoreThemeService/ThemeCycleService/ThemeSelectService,
+and CoreThemeService.availableThemes now always exposes normalized theme names.
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+
 # [3.10.0](https://github.com/WanderleeDev/ngx-theme-stack/compare/v3.10.0-next.1...v3.10.0) (2026-10-06)
 
 # [3.10.0-next.1](https://github.com/WanderleeDev/ngx-theme-stack/compare/v3.10.0-next.0...v3.10.0-next.1) (2026-10-06)
