@@ -12,9 +12,9 @@ Built for performance, signal-driven reactivity, and SSR zero-flash support.
 [![SSR](https://img.shields.io/badge/SSR-ready-4ade80.svg?style=flat-square)](https://angular.dev/guide/ssr)
 [![AI Skill](https://img.shields.io/badge/AI%20Skill-ready-6366f1.svg?style=flat-square)](#-ai-code-assistants-integration)
 
-[🌐 Live Demo](https://demo-ngx-theme-stack.wanderlee.site/) · [⚡ StackBlitz Demo](https://stackblitz.com/~/github.com/WanderleeDev/stackblitz-demo) · [📚 Documentation](https://ngx-theme-stack-docs.wanderlee.site/) · [⭐ Star on GitHub](https://github.com/WanderleeDev/ngx-theme-stack)
+[⚡ StackBlitz Demo](https://stackblitz.com/~/github.com/WanderleeDev/stackblitz-demo) · [📚 Documentation](https://ngx-theme-stack-docs.wanderlee.site/) · [⭐ Star on GitHub](https://github.com/WanderleeDev/ngx-theme-stack)
 
-![ngx-theme-stack banner](https://raw.githubusercontent.com/WanderleeDev/ngx-theme-stack/refs/heads/main/projects/demo-ngx-theme-stack/public/banner.png)
+![ngx-theme-stack banner](https://raw.githubusercontent.com/WanderleeDev/ngx-theme-stack/refs/heads/main/projects/docs/public/banner.png)
 
 </div>
 
@@ -179,7 +179,7 @@ For details on more advanced topics, check out the official guides:
 
 Contributions are welcome! If you find a bug or have a suggestion, feel free to open an issue or submit a pull request:
 - Report bugs or request features on [GitHub Issues](https://github.com/WanderleeDev/ngx-theme-stack/issues).
-- For local development guidelines (how to build, test, and run the demo), please refer to the workspace [README](../../README.md).
+- For local development guidelines (how to build, test, and run the docs), please refer to the workspace [README](../../README.md).
 
 ---
 

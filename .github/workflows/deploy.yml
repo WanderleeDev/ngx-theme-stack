@@ -1,19 +1,17 @@
-name: Deploy Demo to Cloudflare Pages
+name: Deploy Docs to Cloudflare Pages
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'projects/demo-ngx-theme-stack/**'
-      - 'projects/ngx-theme-stack/**'
+      - 'projects/docs/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy.yml'
   pull_request:
     branches: [ main ]
     paths:
-      - 'projects/demo-ngx-theme-stack/**'
-      - 'projects/ngx-theme-stack/**'
+      - 'projects/docs/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy.yml'
@@ -37,21 +35,19 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build library and schematics
-        run: pnpm run build:lib
-
-      - name: Build demo application
-        run: pnpm run build:demo
+      - name: Build documentation
+        run: pnpm run docs:build
 
       - name: Deploy to Cloudflare Pages
+        if: ${{ github.event_name != 'pull_request' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist/demo-ngx-theme-stack/browser --project-name=demo-ngx-theme-stack
+          command: pages deploy projects/docs/dist --project-name=ngx-theme-stack-docs

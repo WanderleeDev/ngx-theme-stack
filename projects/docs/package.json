@@ -1,0 +1,24 @@
+{
+  "name": "ngx-theme-stack-docs",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.38.5",
+    "@catppuccin/starlight": "^2.0.1",
+    "@fontsource-variable/inter-tight": "^5.2.7",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@tailwindcss/vite": "^4.3.0",
+    "astro": "^6.4.3",
+    "sharp": "^0.34.5",
+    "starlight-theme-next": "^0.4.0",
+    "tailwindcss": "^4.3.0"
+  }
+}

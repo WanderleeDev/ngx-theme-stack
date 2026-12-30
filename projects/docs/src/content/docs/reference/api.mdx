@@ -1,0 +1,143 @@
+---
+title: API Reference
+description: Detailed documentation of the services, configuration options, and types provided by ngx-theme-stack.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="ngx-theme-stack" class="badge-angular" /> provides a powerful and flexible API designed around Angular Signals for maximum reactivity.
+
+## Core Service
+
+### `CoreThemeService`
+
+The brain of the library. It handles theme persistence, system preference detection, and DOM updates.
+
+#### Signals and Properties
+
+| Signal / Prop     | Type                    | Description                                                                                                   |
+| :---------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `selectedTheme`   | `Signal<NgTheme>`       | The theme explicitly selected by the user (can be `'system'`).                                                |
+| `resolvedTheme`   | `Signal<NgTheme>`       | The actual theme applied to the DOM (resolves `'system'` to `'light'` or `'dark'`). Never `'system'`.         |
+| `resolvedScheme`  | `Signal<NgColorScheme>` | Color-scheme hint for the active theme (`'light'`, `'dark'`), or `'auto'` when the theme declares no hint.    |
+| `isDark`          | `Signal<boolean>`       | `true` if the resolved theme is `'dark'`. `false` for custom themes (e.g. `'sunset'`).                        |
+| `isLight`         | `Signal<boolean>`       | `true` if the resolved theme is `'light'`. `false` for custom themes.                                         |
+| `isSystem`        | `Signal<boolean>`       | `true` if the selected theme is `'system'`.                                                                   |
+| `isHydrated`      | `Signal<boolean>`       | `true` after client-side hydration. **Crucial for avoiding SSR flicker.**                                     |
+| `availableThemes` | `readonly NgTheme[]`    | Normalized theme names (built-ins + custom, deduplicated first-wins), ready for templates and select/cycle.   |
+| `resolvedThemes`  | `readonly ResolvedTheme[]` | Normalized `{ name, scheme }` entries with their color-scheme hints.                                       |
+
+#### Methods
+
+- `setTheme(theme: NgTheme): void`: Changes the active theme and persists the choice. Throws an `NgxThemeStackError` if the theme is not in the valid themes list.
+
+---
+
+## Convenience Services
+
+These services internally inject `CoreThemeService` and expose **all of its state signals** so you don't have to inject both services.
+
+#### Common signals in all services:
+
+- `selectedTheme`, `resolvedTheme`, `resolvedScheme`, `isDark`, `isLight`, `isSystem`, `isHydrated`.
+
+### `ThemeToggleService`
+
+Ideal for simple switches.
+
+- `toggle()`: Toggles between `'dark'` and `'light'`. If a custom theme is active, it switches to `'dark'` and emits a console warning.
+
+### `ThemeCycleService`
+
+Ideal for buttons that rotate through all available themes.
+
+- `cycle()`: Advances to the next theme in the cycle.
+- `availableThemes`: `readonly NgTheme[]` — normalized theme names configured for the cycle.
+- `cycleIndex`: `Signal<number>` — index of the current theme (`-1` when the current theme is not in the cycle).
+- `preceding`: `Signal<NgTheme>` — the previous theme; when the current theme is not in the cycle, this is the last theme.
+- `upcoming`: `Signal<NgTheme>` — the next theme; when the current theme is not in the cycle, this is the first theme.
+
+### `ThemeSelectService`
+
+Ideal for dropdown menus.
+
+- `select(theme: NgTheme)`: Sets the active theme.
+- `availableThemes`: `readonly NgTheme[]` — normalized theme names including built-ins.
+
+---
+
+## Configuration
+
+### `provideThemeStack(config?: NgThemeStackOptions<T>): Provider`
+
+Initializes the library. The input type is `NgThemeStackOptions<T>`; all fields are readonly. Custom themes passed in `config.themes` are automatically **merged** with the built-in themes (`system`, `light`, `dark`); your entries are appended after them and deduplicated by name (first declaration wins). The resolved `NgConfig` and the DI token are internal.
+
+#### `NgThemeStackOptions<T>` Options
+
+| Option         | Type                                         | Default                         | Description                                                                                                                                                          |
+| :------------- | :------------------------------------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultTheme` | `NgTheme<T>`                                 | `'system'`                      | Theme used on first visit.                                                                                                                                           |
+| `storageKey`   | `string`                                     | `'ngx-theme-stack'`             | Key for `localStorage`.                                                                                                                                              |
+| `mode`         | `NgMode`                                     | `'class'`                       | How to apply theme to `<html>`: `'class'`, `'attribute'` or `'both'`.                                                                                                |
+| `strategy`     | `NgStrategy`                                 | `'critters'`                    | How theme CSS is delivered: `'critters'` inlines vars in `<head>` (zero requests); `'blocking'` loads `themes.css` as a render-blocking stylesheet (HTTP-cacheable). |
+| `themes`       | `readonly (NgTheme<T> \| NgThemeOption<T>)[]` | `['system', 'light', 'dark']` | Additional themes (strings or `{ name, scheme }` objects). **Merged** with built-ins — passing `['sepia']` resolves to `['system', 'light', 'dark', 'sepia']`.         |
+
+#### Theme entries and `scheme` hints
+
+Each entry in `themes` can be a plain string or an object `{ name, scheme? }`. Both forms are first-class and can be mixed in the same array. A duplicate name is ignored (first declaration wins); a conflicting duplicate `scheme` emits a `console.warn`.
+
+| `scheme`                    | Effect on `color-scheme`                                           |
+| :-------------------------- | :----------------------------------------------------------------- |
+| `'light'`                   | Sets `color-scheme: light` on the root element while active.       |
+| `'dark'`                    | Sets `color-scheme: dark` on the root element while active.        |
+| `'auto'` (default omitted)  | No hint is set; the browser decides.                               |
+
+Built-in names keep their implicit hint (`light` → light, `dark` → dark, `system` → auto). Any invalid `scheme` falls back to `'auto'`. The hint is applied at runtime and by the anti-flash script; run the `sync` schematic after changing themes to regenerate the inline script.
+
+---
+
+## Types
+
+### `NgTheme<T>`
+
+A type-safe union: `'system' | 'light' | 'dark' | T`. Using `as const` in the configuration provides exact autocomplete for custom themes.
+
+### `NgThemeOption<T>`
+
+Declarative object form for a theme:
+```ts
+{ readonly name: T; readonly scheme?: NgColorScheme }
+```
+
+### `NgThemeInput<T>`
+
+`NgTheme<T> | NgThemeOption<T>` — the accepted entry shape for `themes`.
+
+### `NgColorScheme`
+
+`'light' | 'dark' | 'auto'` — the color-scheme hint applied to the root element.
+
+### `ResolvedTheme`
+
+Normalized internal representation: `{ readonly name: string; readonly scheme: NgColorScheme }`.
+
+### `NgThemeStackOptions<T>`
+
+Input type accepted by `provideThemeStack`; contains optional readonly `defaultTheme`, `storageKey`, `mode`, `strategy`, and `themes`.
+
+### `NgMode`
+
+- `'class'`: Adds the theme name as a class to `<html>`.
+- `'attribute'`: Sets `data-theme="name"` on `<html>`.
+- `'both'`: Applies both.
+
+### `NgStrategy`
+
+- `'critters'` (default): Inlines all theme CSS variables directly in `<head>` at build time via Angular's Critters optimizer. Zero network requests. Works with CSR, SSR, and SSG.
+- `'blocking'`: Loads `themes.css` as a render-blocking external stylesheet. One network request (then HTTP-cached). Required for strict CSP environments.
+
+:::note
+Both strategies always inject the anti-flash inline script into `<head>`. The strategy only controls **how the CSS variables are delivered**.
+
+Types use `readonly` as a compile-time contract; collections are plain arrays at runtime.
+:::

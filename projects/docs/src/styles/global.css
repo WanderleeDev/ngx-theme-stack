@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter-tight";
+@import '@fontsource/inter';
+
+:root {
+  --sl-font: 'Inter', sans-serif;
+  --sl-font-heading: 'Inter Tight Variable', sans-serif;
+}
+
+body {
+  font-family: var(--sl-font);
+}
+
+
+h1, h2, h3, h4, h5, h6, .site-title {
+  font-family: var(--sl-font-heading) !important;
+}
+
+
+
+/* Hero Title Gradient */
+.hero h1,
+.site-title {
+  background: radial-gradient(circle at 30% 50%, #ff0069 0%, #6c00f9 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+.hero h1 {
+  filter: drop-shadow(0 10px 20px rgba(108, 0, 249, 0.2));
+}
+
+/* Sidebar and Table of Contents Active Item Highlight */
+.sidebar-content a[aria-current="page"],
+.right-sidebar a[aria-current="true"] {
+  background: radial-gradient(circle at 20% 50%, rgba(255, 0, 105, 0.12) 0%, rgba(108, 0, 249, 0.12) 100%) !important;
+  color: #ff4d94 !important; /* Lighter version of #ff0069 */
+  border-inline-start: 3px solid #ff0069 !important;
+  font-weight: 700 !important;
+}
+
+/* Ultra-Notorious 3D Floating Animation */
+@keyframes float3D {
+  0% {
+    transform: perspective(800px) rotateY(-35deg) rotateX(15deg) rotateZ(-2deg) translateY(0px);
+    filter: drop-shadow(30px 40px 60px rgba(0, 0, 0, 0.4));
+  }
+  50% {
+    transform: perspective(800px) rotateY(-25deg) rotateX(10deg) rotateZ(0deg) translateY(-30px);
+    filter: drop-shadow(50px 70px 90px rgba(0, 0, 0, 0.5));
+  }
+  100% {
+    transform: perspective(800px) rotateY(-35deg) rotateX(15deg) rotateZ(-2deg) translateY(0px);
+    filter: drop-shadow(30px 40px 60px rgba(0, 0, 0, 0.4));
+  }
+}
+
+.hero img, 
+.hero picture img {
+  display: block !important;
+  max-width: 100% !important;
+  height: auto !important;
+  /* Apply the notorious animation - No hover interaction */
+  animation: float3D 6s ease-in-out infinite !important;
+  will-change: transform, filter;
+}
+
+/* Ensure the container has enough space for the extreme rotation */
+.hero .hero-image,
+.hero > div {
+  perspective: 1000px !important;
+  overflow: visible !important;
+  padding: 2rem !important;
+}
+
+/* Mobile version */
+@media (max-width: 50rem) {
+  @keyframes float3D-mobile {
+    0%, 100% { transform: perspective(600px) rotateY(-15deg) translateY(0px); }
+    50% { transform: perspective(600px) rotateY(-10deg) translateY(-15px); }
+  }
+  
+  .hero img, 
+  .hero picture img {
+    animation: float3D-mobile 5s ease-in-out infinite !important;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .hero img, 
+  .hero picture img {
+    animation: none !important;
+    transform: perspective(800px) rotateY(-25deg) rotateX(10deg) !important;
+  }
+}
+
+/* Custom Angular Badge */
+.badge-angular {
+  background: radial-gradient(circle at 30% 50%, rgba(255, 0, 105, 0.1) 0%, rgba(108, 0, 249, 0.1) 100%) !important;
+  color: #ff0069 !important;
+  border: 1.5px solid #ff0069 !important;
+  font-weight: 700 !important;
+  backdrop-filter: blur(4px); /* Subtle glass effect */
+}
+/* Dark mode adjustment for visibility */
+[data-theme='dark'] .badge-angular {
+  background: radial-gradient(circle at 30% 50%, rgba(255, 0, 105, 0.25) 0%, rgba(108, 0, 249, 0.25) 100%) !important;
+  color: #ffb3d1 !important; /* Lighter pink for dark mode */
+  border-color: #ff4d94 !important;
+}
+
+/* Hero Actions Styling */
+.hero .actions {
+  gap: 1.5rem !important;
+  margin-top: 2.5rem !important;
+}
+
+.hero .actions a.sl-link-button {
+  border-radius: 12px !important;
+  padding: 0.8rem 2.2rem !important;
+  font-weight: 700 !important;
+  font-size: 1.1rem !important;
+  transition: all 0.3s ease !important;
+  text-decoration: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+/* Primary Button (Quick Start) */
+.hero .actions a.sl-link-button.primary {
+  background: linear-gradient(135deg, #ff0069 0%, #6c00f9 100%) !important;
+  color: white !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(108, 0, 249, 0.4) !important;
+}
+
+.hero .actions a.sl-link-button.primary:hover {
+  box-shadow: 0 15px 35px -5px rgba(108, 0, 249, 0.6) !important;
+  filter: brightness(1.1);
+}
+
+/* Secondary/Minimal Button */
+.hero .actions a.sl-link-button.minimal {
+  background: rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.1) !important;
+  color: white !important;
+}
+
+.hero .actions a.sl-link-button.minimal:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: #ff0069 !important;
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme='light'] .hero .actions a.sl-link-button.minimal {
+  background: rgba(0, 0, 0, 0.03) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  color: #111 !important;
+}
+
+[data-theme='light'] .hero .actions a.sl-link-button.minimal:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+  border-color: #6c00f9 !important;
+}
+

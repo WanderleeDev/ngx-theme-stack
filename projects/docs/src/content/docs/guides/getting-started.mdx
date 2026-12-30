@@ -1,0 +1,120 @@
+---
+title: Getting Started
+description: Deep dive into how <Badge text="ngx-theme-stack" class="badge-angular" /> works and how to set it up in Angular 20+.
+---
+
+import { Aside, Code, FileTree, Badge, Tabs, TabItem, LinkCard, CardGrid } from "@astrojs/starlight/components";
+
+<div style="display: flex; justify-content: center; margin-bottom: 2rem;">
+  <img 
+    src="/banner.png" 
+    alt="ngx-theme-stack banner" 
+    style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"
+  />
+</div>
+
+A simple and powerful headless theme manager for **Angular 20+**. Built for performance and SSR support.
+
+## Installation
+
+To install the library and configure it automatically in your project, run:
+
+```bash
+ng add ngx-theme-stack
+```
+
+### Installation Modes
+
+<Aside type="tip" title="🚀 Using Bun?">
+Since `ng add` is currently not supported for Bun environments, please use this two-step process:
+
+1. **Install:**
+    <Code code="bun add ngx-theme-stack" lang="bash" />
+2. **Configure:**
+    <Code code="ng generate ngx-theme-stack:ng-add" lang="bash" />
+
+This ensures Bun handles the dependency management while the schematic automates the code configuration (providers, index.html, tokens, etc.).
+</Aside>
+
+When running `ng add`, you will be presented with two configuration options:
+
+<Tabs>
+  <TabItem label="Quick Mode">
+    - Applies default configuration instantly.
+    - Initial theme: `system`.
+    - Apply mode: `class` (adds the theme class to the `<html>` element).
+    - Available themes: `['system', 'light', 'dark']`.
+    - **Strategy**: `critters` (Zero-flash via CSS inlining).
+  </TabItem>
+  <TabItem label="Custom Mode">
+    - Choose which themes to include (e.g., if you have a `blue` or `high-contrast` theme).
+    - Configure the default theme upon app startup.
+    - Change the `localStorage` key where the theme choice is saved.
+    - Decide how to apply themes: via classes (`class`), attributes (`data-theme`), or both.
+    - **Pick your strategy**: `critters` for modern SSR/SSG apps or `blocking` for standard SPA.
+  </TabItem>
+</Tabs>
+
+## What does `ng add` do?
+
+To provide a "Zero Config" experience, the installation command automates the following:
+
+<FileTree>
+- .agents/
+  - skills/
+    - ngx-theme-stack/
+      - SKILL.md (Optional AI Agent Skill)
+- public/
+- src/
+  - app/
+    - app.config.ts (Configure providers here)
+    - app.routes.ts
+    - app.ts
+    - app.html
+    - app.css
+  - index.html (Injects anti-flicker script and marker)
+  - main.ts
+  - styles.css
+  - themes.css (New! Base file with CSS variables)
+- angular.json (Registers styles and critical CSS optimization)
+- package.json (Adds "ngx-theme-stack:sync", "prestart", and "prebuild" scripts)
+- tsconfig.json
+</FileTree>
+
+## Basic Usage
+
+Inject the services in your components using Angular's `inject()` function.
+
+<Badge text="ngx-theme-stack" class="badge-angular" /> provides different utilities to interact with themes:
+
+<CardGrid>
+  <LinkCard title="Toggle" href="/guides/utilities/toggle" description="Ideal for quick light/dark theme switches." />
+  <LinkCard title="Select" href="/guides/utilities/select" description="Perfect for dropdown menus with multiple themes." />
+  <LinkCard title="Cycle" href="/guides/utilities/cycle" description="Useful for buttons that rotate through all themes." />
+  <LinkCard title="Custom" href="/guides/utilities/custom" description="Total control over theme logic." />
+</CardGrid>
+
+## Security & Trust
+
+<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1.5rem;">
+  <a href="https://socket.dev/npm/package/ngx-theme-stack/overview" target="_blank" rel="noopener noreferrer">
+    <img src="https://socket.dev/api/badge/npm/package/ngx-theme-stack" alt="Socket Badge" />
+  </a>
+</div>
+
+Security is a core design principle for <Badge text="ngx-theme-stack" class="badge-angular" />. The library achieves a **100/100 score on Socket.dev** across all main categories (Supply Chain Security, Vulnerability, Quality, Maintenance, and License):
+
+- **Supply Chain Security:** Strict dependency scanning and pinning via overrides to prevent malicious updates.
+- **Vulnerabilities:** Zero known vulnerabilities in both production and development environments.
+- **Runtime Safety:** The anti-flash blocking script validates all theme inputs against a strict regular expression (`/^-?[a-zA-Z_][a-zA-Z0-9_-]*$/`) and checks against configured themes before making any DOM updates, preventing injection attacks.
+- **Static Template Compilation:** Schematic templates are converted directly to TypeScript assets to eliminate raw markdown parsing alerts and ensure build-time safety.
+
+## Next Steps
+
+Now that you have the library installed, you can:
+
+<CardGrid>
+  <LinkCard title="Configure Provider" href="/guides/configuration" description="Learn how to initialize the provider in your app.config.ts" />
+  <LinkCard title="Add CSS variables" href="/guides/styling" description="Define your themes using standard CSS variables." />
+  <LinkCard title="API Reference" href="/reference/api" description="See all available methods and services." />
+</CardGrid>

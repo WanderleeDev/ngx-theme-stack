@@ -17,6 +17,7 @@ onlyBuiltDependencies:
   - esbuild
   - lmdb
   - msgpackr-extract
+  - sharp
 
 overrides:
   '@hono/node-server@<1.19.13': '>=1.19.13'

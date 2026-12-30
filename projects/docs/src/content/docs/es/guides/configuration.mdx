@@ -1,0 +1,118 @@
+---
+title: Configuración
+description: Opciones detalladas de configuración para ngx-theme-stack.
+---
+
+La mejor forma de configurar la librería es durante la instalación, pero también puedes ajustar manualmente los proveedores en tu archivo `app.config.ts`.
+
+## Configuración del Provider
+
+Importa `provideThemeStack` y añádelo a tu array de proveedores:
+
+```typescript
+import { provideThemeStack } from 'ngx-theme-stack';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideThemeStack({
+      themes: [
+        'light',
+        'dark',
+        'sunset',
+        { name: 'sepia', scheme: 'light' },
+      ] as const,                          // Entradas string u objeto (mezclables)
+      defaultTheme: 'system',              // Fallback inicial ('system' resuelve vía matchMedia)
+      mode: 'class',                       // 'class', 'attribute' o 'both'
+      strategy: 'critters',                // 'critters' (SSR) o 'blocking' (SPA estándar)
+      storageKey: 'ngx-theme-stack'        // Clave de LocalStorage
+    })
+  ]
+};
+```
+
+`provideThemeStack` acepta `NgThemeStackOptions<T>` (todos los campos readonly). La config resuelta y el token de DI son internos.
+
+## Opciones de Configuración
+
+| Opción | Tipo | Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `themes` | `readonly (NgTheme<T> \| NgThemeOption<T>)[]` | `['system', 'light', 'dark']` | Temas adicionales (strings u objetos `{ name, scheme }`). Se **fusionan** con los built-ins — ej. `['sepia']` resuelve a `['system', 'light', 'dark', 'sepia']`; los duplicados se ignoran first-wins. |
+| `defaultTheme` | `NgTheme<T>` | `'system'` | Tema usado en la primera visita o cuando no hay preferencia guardada. |
+| `mode` | `NgMode` | `'class'` | Cómo se aplica el tema: `class`, `attribute` (`data-theme`), o `both`. |
+| `strategy` | `NgStrategy`| `'critters'` | Entrega de CSS: `critters` inyecta las vars en `<head>` (cero peticiones); `blocking` carga `themes.css` como archivo bloqueante. |
+| `storageKey` | `string` | `'ngx-theme-stack'` | Clave utilizada para persistir la preferencia en `localStorage`. |
+
+:::important
+Cada vez que actualices estos ajustes manualmente en `app.config.ts`, debes ejecutar el comando de sincronización para asegurar que tu `index.html` se actualice con la lógica correcta del script anti-parpadeo. En la mayoría de las configuraciones, esto se maneja automáticamente al compilar o iniciar el servidor mediante hooks de scripts de tu gestor de paquetes.
+:::
+
+## Hints de Color Scheme por Tema
+
+Los temas personalizados pueden declarar un hint de `color-scheme` para los widgets nativos del browser (scrollbars, inputs, controles de formulario) a través de la forma objeto:
+
+```typescript
+provideThemeStack({
+  themes: [
+    { name: 'sepia', scheme: 'light' },
+    { name: 'ocean', scheme: 'dark' },
+    { name: 'forest' }, // por defecto 'auto'
+  ] as const,
+})
+```
+
+| `scheme` | Efecto en `color-scheme` |
+| :--- | :--- |
+| `'light'` | Establece `color-scheme: light` mientras el tema está activo. |
+| `'dark'` | Establece `color-scheme: dark` mientras el tema está activo. |
+| `'auto'` (por defecto si se omite) | No establece hint; el browser decide. |
+
+Las formas string y objeto son first-class y se pueden mezclar. Los nombres built-in conservan su hint implícito (`light` → light, `dark` → dark, `system` → auto). Cualquier scheme inválido cae a `'auto'`.
+
+Los nombres de tema duplicados se ignoran first-wins. Si un duplicado declara un `scheme` en conflicto, `provideThemeStack` emite un `console.warn` y mantiene la primera declaración.
+
+## Temas con Tipado Seguro (Type-Safe)
+
+Si deseas un tipado completo para tus temas en tus servicios, marca el array de `themes` como `as const`. Esto permite que la librería infiera los nombres exactos de los temas — incluyendo entradas en forma objeto:
+
+```typescript
+provideThemeStack({
+  themes: [
+    'sepia',
+    { name: 'ocean', scheme: 'dark' },
+    { name: 'forest' },
+  ] as const,
+  defaultTheme: 'ocean',
+})
+```
+
+Con esta configuración, cualquier servicio que inyectes sabrá exactamente qué temas están disponibles.
+
+## Comando de Sincronización
+
+El comando de sincronización refresca el script inlined en tu `index.html` para que coincida con tu configuración actual.
+
+### Sincronización Automática
+
+El instalador `ng add` registra automáticamente scripts en tu `package.json` correspondientes a tu gestor de paquetes para mantener sincronizadas las opciones de tus temas:
+
+```json
+"scripts": {
+  "ngx-theme-stack:sync": "ng generate ngx-theme-stack:sync --project NOMBRE_DE_TU_PROYECTO",
+  "prestart": "npm run ngx-theme-stack:sync",
+  "prebuild": "npm run ngx-theme-stack:sync"
+}
+```
+
+Esto ejecuta el script de sincronización de manera automática antes del desarrollo local (`npm start`, `pnpm start`, `yarn start`, `bun start`) y las compilaciones de producción (`ng build`).
+
+### Sincronización Manual
+
+Si evitas los scripts de npm (por ejemplo, ejecutando `ng serve` directamente en la CLI) o cambias la configuración sin iniciar un servidor o compilar, puedes sincronizar manualmente:
+
+```bash
+# Usando el script de package.json (recomendado)
+npm run ngx-theme-stack:sync
+
+# Directamente usando el schematic
+ng generate ngx-theme-stack:sync --project NOMBRE_DE_TU_PROYECTO
+```

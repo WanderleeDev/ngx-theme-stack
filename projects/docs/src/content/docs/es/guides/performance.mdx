@@ -1,0 +1,114 @@
+---
+title: Estrategias de Rendimiento
+description: Entiende cómo <Badge text="ngx-theme-stack" class="badge-angular" /> evita el parpadeo de temas.
+---
+import { Badge } from '@astrojs/starlight/components';
+
+
+<Badge text="ngx-theme-stack" class="badge-angular" /> ofrece dos formas de manejar la aplicación inicial del tema para evitar ese molesto parpadeo blanco.
+
+## Estrategias Disponibles
+
+### 1. Critters (Por defecto)
+Ideal para **la mayoría de las apps** (CSR, SSR y SSG). Utiliza marcadores internos para engañar al builder de Angular e inyectar todas tus variables CSS de temas directamente en el `<head>` del HTML.
+
+**Resultado:** Cero peticiones de red para las variables CSS. El tema se aplica incluso antes de que el navegador comience a descargar los archivos CSS externos.
+
+### 2. Blocking
+Carga el archivo `themes.css` como hoja de estilos bloqueante tradicional. El navegador bloquea el renderizado hasta que se descarga, por lo que no hay parpadeo — pero requiere una petición de red (luego cacheada por HTTP).
+
+**Ideal para:** apps con **CSP estricta** (Critters requiere `unsafe-inline` en `style-src`), o apps con muchos temas donde un archivo externo cacheado es más eficiente que el inlining en cada petición.
+
+:::note
+Ambas estrategias siempre inyectan el script anti-parpadeo inline en `<head>`. La estrategia solo controla **cómo se entregan las variables CSS**.
+:::
+
+## Cómo Configurar
+
+La estrategia se establece durante la instalación, pero puede actualizarse en `provideThemeStack`:
+
+```typescript
+provideThemeStack({
+  strategy: 'critters' // o 'blocking'
+})
+```
+
+:::warning
+Si cambias la estrategia manualmente, **debes** ejecutar el comando de sincronización para actualizar el script de bloqueo inyectado en tu `index.html`. En la mayoría de las configuraciones, esto se maneja de forma automática mediante hooks de scripts de tu gestor de paquetes.
+:::
+
+```bash
+# Usando el script de package.json (recomendado)
+npm run ngx-theme-stack:sync
+
+# Directamente usando el schematic
+ng generate ngx-theme-stack:sync --project NOMBRE_DE_TU_PROYECTO
+```
+
+## El Script Anti-Parpadeo (Blocking Script)
+
+Para lograr el efecto "Zero Flicker", la librería inyecta un pequeño script síncrono en el `<head>` de tu `index.html`. Este script se ejecuta **antes** de que el navegador pinte cualquier elemento del DOM.
+
+### ¿Qué hace exactamente?
+
+El script realiza los siguientes pasos en milisegundos:
+1. Lee la preferencia guardada en `localStorage`.
+2. Si no hay nada guardado, usa el `defaultTheme`.
+3. Si el tema es `'system'`, resuelve la preferencia real usando `matchMedia`.
+4. Aplica el tema al `<html>` (vía clase o atributo) y establece o elimina `color-scheme` según el hint del tema activo (los built-ins conservan su hint implícito light/dark, los temas custom usan su `scheme`, y `auto` elimina la propiedad).
+
+### El Código Inyectado
+
+Aquí tienes el código (minificado por la librería) para tu transparencia:
+
+```javascript
+(function() {
+  try {
+    var k = "tu-storage-key";
+    var d = "tu-default-theme";
+    var m = "tu-mode";
+    var v = ["light", "dark", "system", "tus-temas-personalizados"];
+    var s = { "sepia": "light", "ocean": "dark" };
+    var t = localStorage.getItem(k) || d;
+    var e = document.documentElement;
+
+    // Validación de seguridad (asegura formato correcto y que el tema esté configurado)
+    if (!/^-?[a-zA-Z_][a-zA-Z0-9_-]*$/.test(t) || v.indexOf(t) === -1) t = d;
+
+    // Resolución de sistema
+    if (t === 'system') {
+      t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    // Aplicación inmediata al DOM
+    if (m === 'class' || m === 'both') e.classList.add(t);
+    if (m === 'attribute' || m === 'both') e.setAttribute('data-theme', t);
+
+    // Hint de color-scheme: scheme custom, hint implícito de built-in o eliminación para auto
+    var sc = (s && s[t]) || (t === 'light' || t === 'dark' ? t : '');
+    if (sc === 'auto' || sc === '') e.style.removeProperty('color-scheme');
+    else e.style.setProperty('color-scheme', sc);
+  } catch (x) {}
+})();
+```
+
+## Evitar Parpadeos en Renderizado Condicional (SSR)
+
+Es importante entender la diferencia entre **estilos** y **contenido**:
+
+1.  **Estilos CSS (Automático)**: La librería aplica el tema al `<html>` antes de que Angular se cargue. No necesitas hacer nada para evitar el parpadeo en tus colores de fondo o texto si usas variables CSS.
+2.  **Contenido Condicional (Manual)**: Si necesitas mostrar un icono o una imagen diferente según el tema (ej. `@if (theme.isDark())`), puede ocurrir un pequeño parpadeo de hidratación en el servidor.
+
+Para estos casos de **contenido condicional**, usa la señal `isHydrated`:
+
+```html
+<!-- ✅ Recomendado para ICONOS o IMÁGENES -->
+@if (theme.isHydrated()) {
+  <img [src]="theme.isDark() ? 'dark-logo.png' : 'light-logo.png'">
+} @else {
+  <!-- Opcional: Un placeholder para evitar el salto visual -->
+  <div class="logo-placeholder"></div>
+}
+```
+
+La señal `isHydrated` te asegura que el contenido condicional solo se muestre cuando la librería ha sincronizado correctamente el estado del cliente con el `localStorage`.

@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       lib: ${{ steps.filter.outputs.lib }}
-      demo: ${{ steps.filter.outputs.demo }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -27,9 +27,8 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/workflows/ci.yml'
-            demo:
-              - 'projects/demo-ngx-theme-stack/**'
-              - 'projects/ngx-theme-stack/**'
+            docs:
+              - 'projects/docs/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/workflows/ci.yml'
@@ -62,11 +61,11 @@ jobs:
       - name: Build Library
         run: pnpm exec ng build ngx-theme-stack
 
-  # ── 3. Job para la Demo ───────────────────────────────────────────────────
-  demo:
+  # ── 3. Job para la Documentación ───────────────────────────────────────────
+  docs:
     needs: changes
-    if: ${{ needs.changes.outputs.demo == 'true' }}
-    name: Build Demo App
+    if: ${{ needs.changes.outputs.docs == 'true' }}
+    name: Build Documentation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -81,8 +80,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Library (required for schematics)
-        run: pnpm run build:lib
-
-      - name: Build Demo
-        run: pnpm run build:demo
+      - name: Build Docs
+        run: pnpm run docs:build
