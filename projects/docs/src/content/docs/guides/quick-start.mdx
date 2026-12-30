@@ -15,7 +15,7 @@ Run the following command to install the library and automate the initial config
 ng add ngx-theme-stack
 ```
 
-During installation, choose the **Quick Mode** for instant setup with default themes (`light`, `dark`, `system`).
+During installation, choose the **Quick Mode** for instant setup with default themes (`system`, `light`, `dark`).
 
 <Aside type="tip" title="🚀 Using Bun?">
 Since `ng add` is currently not supported for Bun environments, please use this two-step process:
@@ -35,11 +35,11 @@ The installation creates a `src/themes.css` file. This is where you define your 
 ```css
 /* src/themes.css */
 :root {
-  --primary: #6c00f9;
+  --primary: #16426b;
 }
 
 [data-theme='dark'] {
-  --primary: #ff0069;
+  --primary: #c72c41;
 }
 ```
 
