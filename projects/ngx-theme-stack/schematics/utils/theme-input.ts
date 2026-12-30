@@ -96,6 +96,9 @@ export function parseThemeEntry(
 /**
  * Parses the raw body of a `themes: [...]` array into ordered theme names and
  * a `name -> scheme` map for the entries that declare a hint.
+ *
+ * Repeated theme names are deduplicated first-wins, matching runtime
+ * `normalizeThemeInputs` behavior.
  */
 export function parseThemeInputArray(body: string): {
   themes: string[];
@@ -107,12 +110,15 @@ export function parseThemeInputArray(body: string): {
   const schemeMap: Record<string, string> = {};
   const invalidSchemes: InvalidScheme[] = [];
   const invalidNames: string[] = [];
+  const seen = new Set<string>();
 
   for (const entry of splitTopLevelEntries(body)) {
     const parsed = parseThemeEntry(entry);
     if (!parsed) continue;
-    themes.push(parsed.name);
     if (!isValidThemeName(parsed.name)) invalidNames.push(parsed.name);
+    if (seen.has(parsed.name)) continue;
+    seen.add(parsed.name);
+    themes.push(parsed.name);
     if (parsed.droppedScheme !== undefined) {
       invalidSchemes.push({ name: parsed.name, scheme: parsed.droppedScheme });
     } else if (parsed.scheme) {

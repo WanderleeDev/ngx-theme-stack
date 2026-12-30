@@ -5,11 +5,9 @@
  * config/index.ts already imports from types.ts, so placing DEFAULT_THEMES
  * here avoids any circular dependency.
  *
- * ⚠ KEEP IN SYNC with the duplicate in:
- * projects/ngx-theme-stack/schematics/ng-add/constants.ts → DEFAULT_THEMES
- *
- * Schematics compile to CommonJS and cannot import from this ESM file,
- * so the values are intentionally duplicated. Change both at the same time.
+ * Copied into the schematics by scripts/generate-schematic-constants.mjs;
+ * src/schematics/generated-config.spec.ts asserts the generated copy stays
+ * in sync.
  */
 export const DEFAULT_THEMES = ['system', 'light', 'dark'] as const;
 
@@ -89,10 +87,9 @@ export type NgColorScheme = (typeof NG_COLOR_SCHEMES)[number];
  *   means: `.lucky.theme` looks for two classes while the class token is the
  *   single string `lucky.theme`, so the styles never match, with no error.
  *
- * ⚠ KEEP IN SYNC with THEME_NAME_PATTERN in
- * projects/ngx-theme-stack/schematics/ng-add/constants.ts — the schematics are
- * CommonJS and cannot import this ESM module, so the pattern is duplicated and
- * a spec asserts both copies are identical.
+ * Copied into the schematics by scripts/generate-schematic-constants.mjs
+ * (as THEME_NAME_SOURCE in schematics/ng-add/generated-config.ts); the
+ * generated-config spec asserts the copy stays in sync.
  */
 export const THEME_NAME_SOURCE = '^-?[a-zA-Z_][a-zA-Z0-9_-]*$';
 
@@ -116,9 +113,9 @@ export function isValidThemeName(name: string): boolean {
  * });
  * ```
  */
-export interface NgThemeOption {
+export interface NgThemeOption<T extends string = string> {
   /** Theme identifier. Must match {@link THEME_NAME_PATTERN}. */
-  name: string;
+  readonly name: T;
   /**
    * Optional color-scheme hint for native UI widgets when this theme is active.
    * - Omitted (or `'auto'`): no hint is set; the browser decides.
@@ -126,14 +123,14 @@ export interface NgThemeOption {
    *
    * Any other value is invalid and is treated as `'auto'`.
    */
-  scheme?: NgColorScheme;
+  readonly scheme?: NgColorScheme;
 }
 
 /**
  * Single entry in a `themes` array. Accepts either a plain string or a
  * {@link NgThemeOption} object.
  */
-export type NgThemeInput = string | NgThemeOption;
+export type NgThemeInput<T extends string = string> = NgTheme<T> | NgThemeOption<T>;
 
 /**
  * Normalized internal representation of every theme, regardless of the
@@ -141,9 +138,9 @@ export type NgThemeInput = string | NgThemeOption;
  */
 export interface ResolvedTheme {
   /** Theme identifier, validated to be a valid CSS identifier. */
-  name: string;
+  readonly name: string;
   /** Color-scheme hint to apply. Defaults to `'auto'` when omitted. */
-  scheme: NgColorScheme;
+  readonly scheme: NgColorScheme;
 }
 
 /**
@@ -217,26 +214,28 @@ export type NgStrategy = 'blocking' | 'critters';
  */
 export interface NgConfig<T extends string = string & {}> {
   /** The theme to use on first visit or when no preference is saved. Default: 'system'. */
-  defaultTheme: NgTheme<T>;
+  readonly defaultTheme: NgTheme<T>;
 
   /** Key used to persist theme preference in localStorage. Default: 'ngx-theme-stack'. */
-  storageKey: string;
+  readonly storageKey: string;
 
   /** 
    * How the theme should be applied to the document (via class, attribute or both). 
    * Default: 'class'.
    */
-  mode: NgMode;
+  readonly mode: NgMode;
 
   /** 
    * Performance strategy for anti-flash.
    * Use 'critters' (default) to inline all theme CSS in <head> — works for CSR, SSR, and SSG.
    * Use 'blocking' to load themes.css as a render-blocking stylesheet (HTTP-cacheable).
    */
-  strategy: NgStrategy;
+  readonly strategy: NgStrategy;
 
   /**
-   * The list of supported theme identifiers.
+   * The merged list of supported theme inputs, always including the built-in
+   * themes (`'light'`, `'dark'`, `'system'`). User entries are appended after
+   * the built-ins and deduplicated by name (first wins).
    *
    * Accepts two input shapes (mixable in one array):
    * - **String**: plain theme name. No color-scheme hint is applied for custom
@@ -244,33 +243,45 @@ export interface NgConfig<T extends string = string & {}> {
    * - **Object**: `{ name, scheme? }`. Use when a custom theme needs an
    *   explicit `color-scheme` hint so native UI widgets match the theme.
    *
-   * The built-in themes (`'light'`, `'dark'`, `'system'`) are **always
-   * included** in the resolved list even if not in your array. Your entries
-   * are appended after them.
+   * The runtime normalizes this list once in `CoreThemeService` to derive
+   * theme names and color-scheme hints.
    *
    * @example
-   * // Legacy: string-only (works, no hints on custom themes)
+   * // String form
    * themes: ['sepia', 'ocean'] as const
    *
    * @example
-   * // New: object form with scheme hints
+   * // Object form with scheme hints
    * themes: [
    *   { name: 'sepia', scheme: 'light' },
    *   { name: 'ocean', scheme: 'dark' },
    * ] as const
-   *
-   * Resolved value stored in `resolvedThemes` (see {@link NgConfig.resolvedThemes}):
-   * // [{ name: 'system', scheme: 'auto' }, { name: 'light', scheme: 'light' },
-   * //  { name: 'dark', scheme: 'dark' }, { name: 'sepia', scheme: 'light' },
-   * //  { name: 'ocean', scheme: 'dark' }]
    */
-  themes: (NgTheme<T> | NgThemeOption)[];
+  readonly themes: readonly (NgTheme<T> | NgThemeOption<T>)[];
+}
+
+/**
+ * Input options accepted by {@link provideThemeStack}.
+ *
+ * This is the user-facing configuration surface; it intentionally excludes
+ * derived state such as the normalized theme metadata.
+ */
+export interface NgThemeStackOptions<T extends string = string & {}> {
+  /** The theme to use on first visit or when no preference is saved. Default: 'system'. */
+  readonly defaultTheme?: NgTheme<T>;
+
+  /** Key used to persist theme preference in localStorage. Default: 'ngx-theme-stack'. */
+  readonly storageKey?: string;
+
+  /** How the theme should be applied to the document. Default: 'class'. */
+  readonly mode?: NgMode;
+
+  /** Performance strategy for anti-flash. Default: 'critters'. */
+  readonly strategy?: NgStrategy;
 
   /**
-   * Internal, normalized view of {@link NgConfig.themes}.
-   * Populated by {@link normalizeThemeInputs}; read-only for consumers.
-   * The public `themes` field is user-facing, while `resolvedThemes` carries
-   * the parsed scheme hints.
+   * Additional themes to merge after the built-in defaults. Duplicate names are
+   * ignored (first declaration wins); conflicting schemes emit a warning.
    */
-  resolvedThemes: ResolvedTheme[];
+  readonly themes?: readonly (NgTheme<T> | NgThemeOption<T>)[];
 }

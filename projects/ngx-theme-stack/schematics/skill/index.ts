@@ -11,7 +11,7 @@ description: Signal-based theme manager for Angular 20+. Use this skill to confi
 compatibility: Angular 20+ with TypeScript. Optional Tailwind CSS v4.
 metadata:
   author: WanderleeDev
-  version: '1.3.0'
+  version: '1.4.0'
 ---
 
 # ngx-theme-stack
@@ -31,17 +31,17 @@ Headless, signal-based theme manager for Angular 20+.
 ## Constraints & Rules
 
 - Call \`provideThemeStack()\` once in root \`app.config.ts\`. Custom themes merge with defaults.
-- \`themes\` accepts plain names and \`{ name, scheme }\` objects, mixable in one array. \`scheme\` is \`'light' | 'dark' | 'auto'\` and only controls the CSS \`color-scheme\` hint for native widgets; it does not select a theme. Any other value is invalid and behaves as \`'auto'\`. Built-in names keep their implicit hint.
+- \`themes\` accepts plain names and \`{ name, scheme }\` objects, mixable in one array. \`scheme\` is \`'light' | 'dark' | 'auto'\` and only controls the CSS \`color-scheme\` hint for native widgets; it does not select a theme. Any other value is invalid and behaves as \`'auto'\`. Built-in names keep their implicit hint. The input type is \`NgThemeStackOptions<T>\`; duplicate names are deduplicated first-wins, and a conflicting duplicate scheme emits a console warning when configuring.
 - **Theme names must match \`/^-?[a-zA-Z_][a-zA-Z0-9_-]*$/\`** (ASCII only). A name becomes a CSS class and is written into \`classList\`, so a leading digit makes \`.2lucky\` invalid CSS (the browser drops the rule and the theme loses its styles), ASCII whitespace throws \`InvalidCharacterError\` in \`classList.add\`, and a CSS metacharacter turns \`.lucky.theme\` into a two-class selector that can never match the single class token \`lucky.theme\` — silently. \`provideThemeStack()\` throws \`NgxThemeStackError\` for a bad name; pick a name in that shape before writing config.
 - **Theme Synchronization**: Syncs theme configuration in \`app.config.ts\` with \`index.html\` assets.
   - **Manual execution**: Run \`pnpm run ngx-theme-stack:sync\` (or \`npm run ngx-theme-stack:sync\` / \`yarn run ngx-theme-stack:sync\`).
   - **Auto-Sync**: Runs automatically before serving or building via \`"prestart"\` and \`"prebuild"\` hooks in \`package.json\`.
   - **When to sync**: Run after adding/removing themes, renaming themes, changing configuration settings (storageKey, mode, strategy), or manually editing index.html.
-  - **What it reports**: an invalid theme name, or a \`scheme\` outside \`'light' | 'dark' | 'auto'\`, is dropped from the regenerated config and reported as a warning. It never rewrites silently, and it never emits a value the compiler would reject.
+  - **What it reports**: an invalid theme name, or a \`scheme\` outside \`'light' | 'dark' | 'auto'\`, is dropped from the regenerated config and reported as a warning. Repeated theme names are deduplicated first-wins, matching runtime normalization. It never emits a value the compiler would reject.
   - **Debugging**: If a theme reverts to default/system on reload, check if the theme identifier is missing in the valid themes array (\`v\`) in \`index.html\`. If missing, run synchronization.
 - \`isDark()\` / \`isLight()\` return false for custom themes (use \`resolvedTheme()\`).
 - \`selectedTheme()\` can be \`'system'\`; \`resolvedTheme()\` is always the concrete theme applied to the DOM (never \`'system'\`).
-- \`toggle()\` switches between \`'dark'\` and \`'light'\`. If a custom theme is active, it switches to \`'dark'\`.
+- \`toggle()\` switches between \`'dark'\` and \`'light'\`. If a custom theme is active, it switches to \`'dark'\` and emits a console warning.
 - Pick ONE convenience service per component. Do not write custom localStorage or direct DOM logic. Isolate switcher components (e.g. \`<app-theme-toggle>\`) instead of injecting theme services directly into \`AppComponent\`.
 - Use \`CoreThemeService\` directly only for advanced scenarios (dynamic theme names, custom service wrappers). For standard use, prefer convenience services.
 
@@ -179,7 +179,7 @@ const API_REFERENCE = `# ngx-theme-stack API Reference
 
 ## provideThemeStack(config?)
 
-Configures the Theme Stack in \`app.config.ts\`. Custom themes merge with built-ins (\`system\`, \`light\`, \`dark\`).
+Configures the Theme Stack in \`app.config.ts\`. Custom themes merge with built-ins (\`system\`, \`light\`, \`dark\`). The configuration input type is \`NgThemeStackOptions<T>\`; fields are readonly.
 
 \`\`\`typescript
 provideThemeStack({
@@ -219,6 +219,7 @@ provideThemeStack({
 Any other value is invalid and falls back to \`'auto'\`. The \`ng-add\` prompt only
 accepts \`light\`, \`dark\`, or \`auto\`; an unknown answer falls back to \`'auto'\`.
 The \`sync\` schematic drops an invalid \`scheme\` from an existing config and warns.
+Repeated theme names are deduplicated first-wins; conflicting duplicate schemes emit a console warning when configuring.
 
 Built-in names keep their implicit hint (\`light\` → light, \`dark\` → dark,
 \`system\` → auto). Prefer the object form for any custom theme whose native
@@ -273,10 +274,10 @@ Foundation service managing state (signals), persistence, system preference, and
 | \`resolvedTheme()\` | \`Signal<string>\` | Active theme applied to DOM (never \`'system'\`). |
 | \`isDark()\` / \`isLight()\` | \`Signal<boolean>\` | \`true\` for dark/light (returns \`false\` for custom themes). |
 | \`isSystem()\` / \`isHydrated()\` | \`Signal<boolean>\` | System choice active / SSR hydration finished. |
-| \`availableThemes\` | \`string[]\` | All configured themes including built-ins. |
-| \`themeNames\` | \`string[]\` | Same list, plain names only — bind directly in templates. |
-| \`resolvedThemes\` | \`{ name, scheme }[]\` | Normalized themes with their color-scheme hint. |
-| \`setTheme(theme)\` | \`(theme: string) => void\` | Validates, persists, and applies the theme to DOM. |
+| \`availableThemes\` | \`readonly NgTheme[]\` | Normalized theme names including built-ins. |
+| \`resolvedThemes\` | \`readonly ResolvedTheme[]\` | Normalized themes with their color-scheme hint. |
+| \`resolvedScheme()\` | \`Signal<NgColorScheme>\` | Color-scheme hint for the active theme (\`'light' \\| 'dark' \\| 'auto'\`). |
+| \`setTheme(theme)\` | \`(theme: NgTheme) => void\` | Validates, persists, and applies the theme to DOM. |
 
 ---
 
@@ -286,16 +287,17 @@ Specialized services implementing different theme selection behaviors.
 
 ### ThemeToggleService
 Binary switch between \`'dark'\` and \`'light'\`.
-- \`toggle()\`: Toggles the theme.
+- \`toggle()\`: Toggles the theme. When a custom theme is active, it switches to \`'dark'\` and emits a console warning.
 
 ### ThemeCycleService
 Rotates through all themes in configuration order.
 - \`cycle()\`: Moves to the next theme.
-- \`cycleIndex()\`: \`Signal<number>\` - Current theme index.
-- \`upcoming()\` / \`preceding()\`: \`Signal<string>\` - Next / previous theme in cycle.
+- \`cycleIndex()\`: \`Signal<number>\` - Current theme index (\`-1\` when the current theme is not in the cycle).
+- \`upcoming()\` / \`preceding()\`: \`Signal<string>\` - Next / previous theme in cycle. When the current theme is not in the cycle, \`upcoming()\` is the first theme and \`preceding()\` is the last.
 
 ### ThemeSelectService
 Full list control for select dropdowns, radio buttons, or lists.
+- \`availableThemes\`: \`readonly NgTheme[]\` - Normalized theme names, same list as Core.
 - \`select(theme)\`: Sets the chosen theme.
 
 ---
@@ -304,12 +306,19 @@ Full list control for select dropdowns, radio buttons, or lists.
 
 ### Core Types
 - \`NgTheme<T>\`: \`'system' | 'light' | 'dark' | T\`
+- \`NgThemeOption<T>\`: \`{ readonly name: T; readonly scheme?: NgColorScheme }\`
+- \`NgThemeInput<T>\`: \`NgTheme<T> | NgThemeOption<T>\`
+- \`NgThemeStackOptions<T>\`: input accepted by \`provideThemeStack\` (readonly fields; \`themes\` accepts string/object entries)
+- \`NgColorScheme\`: \`'light' | 'dark' | 'auto'\`
+- \`ResolvedTheme\`: \`{ readonly name: string; readonly scheme: NgColorScheme }\`
 - \`NgMode\`: \`'class' | 'attribute' | 'both'\`
 - \`NgStrategy\`: \`'critters' | 'blocking'\`
 
 ### Errors
 - \`NgxThemeStackError\`: Thrown for invalid configurations, storage keys, or theme names.
 Catch with: \`if (e instanceof NgxThemeStackError) { ... }\`
+
+Duplicate theme names keep the first declaration; a conflicting duplicate scheme warns via \`console.warn\` instead of throwing.
 `;
 
 // ── assets/ component examples (Tier 3 — pure TypeScript, read on demand) ───

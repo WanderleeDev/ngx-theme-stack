@@ -11,7 +11,7 @@ describe('provideThemeStack', () => {
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
     expect(config.themes).toEqual(DEFAULT_NG_CONFIG.themes);
-    expect(config.resolvedThemes).toEqual(DEFAULT_NG_CONFIG.resolvedThemes);
+    expect('resolvedThemes' in config).toBe(false);
   });
 
   it('should merge custom themes with default themes', () => {
@@ -27,17 +27,9 @@ describe('provideThemeStack', () => {
     // Default themes: ['system', 'light', 'dark']
     // Merged: default themes + custom themes (avoiding duplicates)
     expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia', 'ocean']);
-    // Custom themes get implicit 'auto' scheme
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
-      { name: 'sepia', scheme: 'auto' },
-      { name: 'ocean', scheme: 'auto' },
-    ]);
   });
 
-  it('should normalize object-form themes with explicit scheme', () => {
+  it('should preserve object-form themes in the merged themes list', () => {
     TestBed.configureTestingModule({
       providers: [
         provideThemeStack({
@@ -50,14 +42,29 @@ describe('provideThemeStack', () => {
     });
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
-    expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia', 'ocean']);
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
+    expect(config.themes).toEqual([
+      'system',
+      'light',
+      'dark',
       { name: 'sepia', scheme: 'light' },
       { name: 'ocean', scheme: 'dark' },
     ]);
+    expect('resolvedThemes' in config).toBe(false);
+  });
+
+  it('should infer custom names from object-form themes', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideThemeStack({
+          themes: [{ name: 'forest' }],
+          defaultTheme: 'forest',
+        }),
+      ],
+    });
+
+    const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
+    expect(config.defaultTheme).toBe('forest');
+    expect(config.themes).toEqual(['system', 'light', 'dark', { name: 'forest' }]);
   });
 
   it('should mix string and object-form themes', () => {
@@ -70,12 +77,11 @@ describe('provideThemeStack', () => {
     });
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
-    expect(config.themes).toEqual(['system', 'light', 'dark', 'forest', 'sand']);
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
-      { name: 'forest', scheme: 'auto' },
+    expect(config.themes).toEqual([
+      'system',
+      'light',
+      'dark',
+      'forest',
       { name: 'sand', scheme: 'light' },
     ]);
   });
@@ -169,5 +175,37 @@ describe('provideThemeStack', () => {
     expect(config.storageKey).toBe(customKey);
     expect(config.defaultTheme).toBe('dark');
     expect(config.mode).toBe('attribute');
+  });
+
+  it('should warn on conflicting duplicate theme schemes and keep the first declaration', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    TestBed.configureTestingModule({
+      providers: [
+        provideThemeStack({
+          themes: [
+            'sepia',
+            { name: 'sepia', scheme: 'light' },
+            { name: 'light', scheme: 'dark' },
+          ],
+        }),
+      ],
+    });
+
+    const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
+    expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia']);
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Theme "sepia"'));
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Theme "light"'));
+    warnSpy.mockRestore();
+  });
+
+  it('should not warn for duplicate themes with the same effective scheme', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    TestBed.configureTestingModule({
+      providers: [provideThemeStack({ themes: ['sepia', { name: 'sepia' }] })],
+    });
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });

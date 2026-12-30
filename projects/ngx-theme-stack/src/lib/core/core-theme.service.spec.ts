@@ -1,7 +1,7 @@
 import { Component, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NGX_THEME_STACK_CONFIG } from '../config';
-import { NgConfig, NgThemeInput, normalizeThemeInputs } from '../types';
+import { NgConfig } from '../types';
 import { CoreThemeService } from './core-theme.service';
 
 
@@ -53,18 +53,12 @@ function setup(
 
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(matchMediaMock));
 
-  const effectiveThemes = (config.themes as NgThemeInput[] | undefined) ?? [
-    'light',
-    'dark',
-    'system',
-  ];
   const fullConfig: NgConfig = {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
     strategy: 'critters',
-    themes: effectiveThemes,
-    resolvedThemes: normalizeThemeInputs(effectiveThemes),
+    themes: ['light', 'dark', 'system'],
     ...config,
   } as NgConfig;
 
@@ -204,6 +198,17 @@ describe('CoreThemeService', () => {
     expect(service.isLight()).toBe(false);
   });
 
+  it('should normalize mixed theme inputs in the core and expose names', () => {
+    const { service } = setup({
+      themes: ['light', { name: 'moss', scheme: 'dark' }],
+    });
+    expect(service.resolvedThemes).toEqual([
+      { name: 'light', scheme: 'light' },
+      { name: 'moss', scheme: 'dark' },
+    ]);
+    expect(service.availableThemes).toEqual(['light', 'moss']);
+  });
+
   it('should reject themes not in the configured list', () => {
     const { service } = setup({
       themes: ['light', 'dark', 'system'],
@@ -284,16 +289,15 @@ describe('CoreThemeService', () => {
   });
 
   it('never writes a scheme that is not light/dark onto the root element', () => {
-    // A hand-written config can bypass provideThemeStack() and the compiler, so
-    // resolvedThemes may carry a value the types would have rejected. An unknown
-    // scheme must clear the hint rather than reach setProperty('color-scheme').
+    // A hand-written config can bypass provideThemeStack() and the compiler.
+    // Normalization maps an unknown scheme to 'auto', so it must clear the hint
+    // rather than reach setProperty('color-scheme').
     const { service } = setup({
-      themes: ['dark2', 'ghost'],
-      resolvedThemes: [
+      themes: [
         { name: 'dark2', scheme: 'dark' },
-        { name: 'ghost', scheme: 'banana' },
+        { name: 'ghost', scheme: 'banana' as never },
       ],
-    } as unknown as Partial<NgConfig>);
+    });
 
     service.setTheme('dark2');
     TestBed.tick();

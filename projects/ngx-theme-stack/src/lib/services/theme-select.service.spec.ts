@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ThemeSelectService } from './theme-select.service';
 import { NGX_THEME_STACK_CONFIG } from '../config';
 import { CoreThemeService } from '../core/core-theme.service';
-import { NgConfig, normalizeThemeInputs, NgThemeInput } from '../types';
+import { NgConfig } from '../types';
 
 function setup(config: Partial<NgConfig> = {}) {
   let store: Record<string, string> = {};
@@ -20,14 +20,12 @@ function setup(config: Partial<NgConfig> = {}) {
     removeEventListener: vi.fn(),
   }));
 
-  const themes = (config.themes as NgThemeInput[] | undefined) ?? ['light', 'dark', 'system'];
   const fullConfig: NgConfig = {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
-    themes,
+    themes: ['light', 'dark', 'system'],
     strategy: 'critters',
-    resolvedThemes: normalizeThemeInputs(themes as NgThemeInput[]),
     ...config,
   } as NgConfig;
 
@@ -53,11 +51,29 @@ describe('ThemeSelectService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should expose availableThemes from config', () => {
+  it('should expose normalized availableThemes from config', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', 'sepia'],
+      themes: ['light', 'dark', 'system', { name: 'sepia', scheme: 'light' }],
     });
     expect(service.availableThemes).toEqual(['light', 'dark', 'system', 'sepia']);
+  });
+
+  it('should expose resolvedScheme for the active theme', () => {
+    const { service } = setup({
+      themes: [
+        'light',
+        'dark',
+        'system',
+        { name: 'sepia', scheme: 'light' },
+        { name: 'ocean', scheme: 'dark' },
+      ],
+    });
+
+    service.select('sepia');
+    expect(service.resolvedScheme()).toBe('light');
+
+    service.select('ocean');
+    expect(service.resolvedScheme()).toBe('dark');
   });
 
   it('should select a theme', () => {

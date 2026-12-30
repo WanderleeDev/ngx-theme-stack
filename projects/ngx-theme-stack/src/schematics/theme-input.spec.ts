@@ -175,4 +175,16 @@ describe('parseThemeInputArray', () => {
       invalidNames: ['2lucky', 'lucky theme', 'lucky.theme', 'sueño'],
     });
   });
+
+  it('deduplicates repeated themes first-wins, matching runtime normalization', () => {
+    const body =
+      "{ name: 'sepia', scheme: 'light' }, 'sepia', { name: 'sepia', scheme: 'dark' }";
+
+    expect(parseThemeInputArray(body)).toEqual({
+      themes: ['sepia'],
+      schemeMap: { sepia: 'light' },
+      invalidSchemes: [],
+      invalidNames: [],
+    });
+  });
 });

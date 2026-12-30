@@ -12,21 +12,17 @@ import { NgTheme } from '../types';
 export class ThemeSelectService {
   readonly #core = inject(CoreThemeService);
 
-  /**
-   * List of all configured theme **names** for select UI.
-   * Returns a plain `string[]` so template consumers can bind directly.
-   * Defaults to `['system', 'light', 'dark']`.
-   */
-  readonly themeNames: string[] = this.#core.themeNames;
-
   /** List of all configured themes. Defaults to `['light', 'dark', 'system']`. */
-  readonly availableThemes = this.themeNames as NgTheme[];
+  readonly availableThemes = this.#core.availableThemes;
 
   /** The theme explicitly selected by the user. May be `'system'`. */
   readonly selectedTheme = this.#core.selectedTheme;
 
   /** Resolved theme currently applied to the DOM. Always concrete — never `'system'`. */
   readonly resolvedTheme = this.#core.resolvedTheme;
+
+  /** Color-scheme hint for the active theme, or `'auto'` when none. */
+  readonly resolvedScheme = this.#core.resolvedScheme;
 
   /** Whether the currently applied theme is `'dark'`. */
   readonly isDark = this.#core.isDark;

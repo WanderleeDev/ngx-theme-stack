@@ -14,6 +14,9 @@ export class ThemeToggleService {
   /** Resolved theme currently applied to the DOM. Always concrete — never `'system'`. */
   readonly resolvedTheme = this.#core.resolvedTheme;
 
+  /** Color-scheme hint for the active theme, or `'auto'` when none. */
+  readonly resolvedScheme = this.#core.resolvedScheme;
+
   /** The theme explicitly selected by the user. May be `'system'`. */
   readonly selectedTheme = this.#core.selectedTheme;
 
@@ -36,10 +39,18 @@ export class ThemeToggleService {
    * Toggles between `'dark'` and `'light'`.
    *
    * If the selected theme is explicitly `'dark'`, switches to `'light'`.
-   * Otherwise (including `'system'`), switches to `'dark'`.
+   * Otherwise (including `'system'` and custom themes), switches to `'dark'`.
+   * Emits a console warning when the active theme is custom.
    */
   toggle(): void {
-    const next = this.#core.resolvedTheme() === 'dark' ? 'light' : 'dark';
+    const resolved = this.#core.resolvedTheme();
+    if (resolved !== 'light' && resolved !== 'dark') {
+      console.warn(
+        `[ngx-theme-stack] ThemeToggleService only toggles between 'light' and 'dark'; ` +
+          `switching from custom theme "${resolved}" to 'dark'.`,
+      );
+    }
+    const next = resolved === 'dark' ? 'light' : 'dark';
     this.#core.setTheme(next);
   }
 }

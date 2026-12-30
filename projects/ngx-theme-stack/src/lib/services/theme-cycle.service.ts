@@ -1,6 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { CoreThemeService } from '../core/core-theme.service';
-import { NgTheme } from '../types';
 
 /**
  * Convenience service for cycling through themes in a fixed order.
@@ -14,15 +13,8 @@ import { NgTheme } from '../types';
 export class ThemeCycleService {
   readonly #core = inject(CoreThemeService);
 
-  /**
-   * List of all configured theme **names** for cycling.
-   * Returns a plain `string[]` so template consumers can bind directly.
-   * Defaults to `['system', 'light', 'dark']` plus any user-declared themes.
-   */
-  readonly themeNames: string[] = this.#core.themeNames;
-
   /** List of all configured themes for cycling. Defaults to `['light', 'dark', 'system']`. */
-  readonly availableThemes = this.themeNames as NgTheme[];
+  readonly availableThemes = this.#core.availableThemes;
 
   /** The theme explicitly selected by the user. May be `'system'`. */
   readonly selectedTheme = this.#core.selectedTheme;
@@ -30,22 +22,30 @@ export class ThemeCycleService {
   /** Resolved theme currently applied to the DOM. Always concrete — never `'system'`. */
   readonly resolvedTheme = this.#core.resolvedTheme;
 
+  /** Color-scheme hint for the active theme, or `'auto'` when none. */
+  readonly resolvedScheme = this.#core.resolvedScheme;
+
   /** Index of the currently selected theme in the cycle. */
   readonly cycleIndex = computed(() => {
-    return this.themeNames.indexOf(this.selectedTheme());
+    return this.availableThemes.indexOf(this.selectedTheme());
   });
 
-  /** The theme that comes before the currently selected theme in the cycle. */
+  /**
+   * The theme that comes before the currently selected theme in the cycle.
+   * When the current theme is not in the cycle, this is the last theme (the
+   * one that wraps into the first).
+   */
   readonly preceding = computed(() => {
     const index = this.cycleIndex();
-    const len = this.themeNames.length;
-    return this.themeNames[(index - 1 + len) % len];
+    const len = this.availableThemes.length;
+    if (index === -1) return this.availableThemes[len - 1];
+    return this.availableThemes[(index - 1 + len) % len];
   });
 
   /** The theme that comes after the currently selected theme in the cycle. */
   readonly upcoming = computed(() => {
     const index = this.cycleIndex();
-    return this.themeNames[(index + 1) % this.themeNames.length];
+    return this.availableThemes[(index + 1) % this.availableThemes.length];
   });
 
   /** Whether the currently applied theme is `'dark'`. */

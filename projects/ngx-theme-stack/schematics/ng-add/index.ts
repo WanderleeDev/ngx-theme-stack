@@ -25,7 +25,10 @@ interface SchematicConfig {
   addSkill: boolean;
 }
 
-async function collectCustomOptions(cliAddSkill?: boolean): Promise<SchematicConfig> {
+async function collectCustomOptions(
+  cliAddSkill?: boolean,
+  cliStrategy?: 'critters' | 'blocking',
+): Promise<SchematicConfig> {
   const rl = createRl();
 
   try {
@@ -61,7 +64,7 @@ async function collectCustomOptions(cliAddSkill?: boolean): Promise<SchematicCon
       break;
     }
 
-    const customOnly = customThemes.filter((t) => !DEFAULT_THEMES.includes(t as never));
+    const customOnly = customThemes.filter((t) => !(DEFAULT_THEMES as readonly string[]).includes(t));
     const themes = [...DEFAULT_THEMES, ...customOnly];
 
     const defaultTheme = await askList(rl, 'Default theme:', themes, 0);
@@ -72,16 +75,21 @@ async function collectCustomOptions(cliAddSkill?: boolean): Promise<SchematicCon
     const MODES = ['class', 'attribute', 'both'] as const;
     const mode = await askList(rl, 'How to apply theme on <html>:', MODES, 0);
 
-    const STRATEGIES = ['critters', 'blocking'] as const;
-    process.stdout.write('\n  Anti-flash strategy:\n');
-    process.stdout.write('  - critters (default): Inlines all theme CSS in <head> — zero network requests.\n');
-    process.stdout.write('                        Works for CSR, SSR, and SSG apps.\n');
-    process.stdout.write('                        Use blocking instead if you have a strict CSP or many themes.\n');
-    process.stdout.write('  - blocking:           Loads themes.css as a render-blocking stylesheet.\n');
-    process.stdout.write('                        HTTP-cacheable. Choose if Critters conflicts with your setup.\n');
-    const strategy = (await askList(rl, 'Choose strategy:', STRATEGIES, 0)) as
-      | 'critters'
-      | 'blocking';
+    let strategy: 'critters' | 'blocking';
+    if (cliStrategy) {
+      strategy = cliStrategy;
+    } else {
+      const STRATEGIES = ['critters', 'blocking'] as const;
+      process.stdout.write('\n  Anti-flash strategy:\n');
+      process.stdout.write('  - critters (default): Inlines all theme CSS in <head> — zero network requests.\n');
+      process.stdout.write('                        Works for CSR, SSR, and SSG apps.\n');
+      process.stdout.write('                        Use blocking instead if you have a strict CSP or many themes.\n');
+      process.stdout.write('  - blocking:           Loads themes.css as a render-blocking stylesheet.\n');
+      process.stdout.write('                        HTTP-cacheable. Choose if Critters conflicts with your setup.\n');
+      strategy = (await askList(rl, 'Choose strategy:', STRATEGIES, 0)) as
+        | 'critters'
+        | 'blocking';
+    }
 
     let addSkill = cliAddSkill;
     if (addSkill === undefined) {
@@ -168,21 +176,22 @@ export function ngAdd(options: Schema): Rule {
 
     if (options.mode === 'quick') {
       const themes = [...DEFAULT_THEMES];
-      const { defaultTheme, storageKey, mode, strategy } = DEFAULTS;
+      const { defaultTheme, storageKey, mode, strategy: defaultStrategy } = DEFAULTS;
+      const strategy = (options.strategy ?? defaultStrategy) as 'critters' | 'blocking';
       config = {
         defaultTheme,
         storageKey,
         mode,
         themes,
         schemeMap: {},
-        strategy: strategy as 'critters' | 'blocking',
+        strategy,
         provideCall: buildProvideCall(defaultTheme, storageKey, mode, themes, strategy),
         addSkill: options.addSkill ?? false,
       };
       context.logger.info('⚡ Quick setup — providing explicit defaults.');
     } else {
       context.logger.info('🛠  Custom setup — answer the prompts below:');
-      config = await collectCustomOptions(options.addSkill);
+      config = await collectCustomOptions(options.addSkill, options.strategy);
     }
 
     const changeset: string[] = [];

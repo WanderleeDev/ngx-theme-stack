@@ -1,5 +1,6 @@
 import { SchematicContext, Tree } from '@angular-devkit/schematics';
 import { buildAntiFlashScript } from '../utils/anti-flash-script';
+import { buildCrittersTrick } from '../utils/critters-trick';
 
 /**
  * Finds `index.html` and injects the anti-flash blocking script as the very
@@ -66,19 +67,7 @@ export function patchIndexHtml(
     const CRITTERS_ID_RE = /<div id="ngx-theme-stack-critters-trick"[\s\S]*?<\/div>/;
 
     if (options.strategy === 'critters') {
-      const renderableThemes = options.themes.filter((t) => t !== 'system');
-      const innerDivs = renderableThemes
-        .map((theme) => {
-          if (options.mode === 'class') return `      <div class="${theme}"></div>`;
-          if (options.mode === 'attribute') return `      <div data-theme="${theme}"></div>`;
-          return `      <div class="${theme}" data-theme="${theme}"></div>`;
-        })
-        .join('\n');
-
-      const crittersBlock =
-        `<!-- ngx-theme-stack critters-trick -->\n` +
-        `    <div id="ngx-theme-stack-critters-trick" hidden aria-hidden="true" style="display: none; overflow: hidden; clip-path: inset(50%); position: absolute;">\n${innerDivs}\n    </div>\n` +
-        `    <!-- /ngx-theme-stack critters-trick -->`;
+      const crittersBlock = buildCrittersTrick(options.themes, options.mode);
 
       if (CRITTERS_BLOCK_RE.test(updated)) {
         updated = updated.replace(CRITTERS_BLOCK_RE, crittersBlock);

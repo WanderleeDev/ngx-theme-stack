@@ -2,10 +2,10 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NGX_THEME_STACK_CONFIG } from '../config';
 import { CoreThemeService } from '../core/core-theme.service';
-import { NgConfig, normalizeThemeInputs } from '../types';
+import { NgConfig } from '../types';
 import { ThemeToggleService } from './theme-toggle.service';
 
-function setup(systemPrefersDark = false) {
+function setup(systemPrefersDark = false, themes: string[] = ['light', 'dark', 'system']) {
   let store: Record<string, string> = {};
 
   vi.stubGlobal('localStorage', {
@@ -31,9 +31,8 @@ function setup(systemPrefersDark = false) {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
-    themes: ['light', 'dark', 'system'],
+    themes,
     strategy: 'critters',
-    resolvedThemes: normalizeThemeInputs(['light', 'dark', 'system']),
   };
 
   TestBed.configureTestingModule({
@@ -64,6 +63,14 @@ describe('ThemeToggleService', () => {
     expect(service.resolvedTheme()).toBe('light');
   });
 
+  it('should expose resolvedScheme signal for the active theme', () => {
+    const { service, core } = setup(false);
+    core.setTheme('dark');
+    expect(service.resolvedScheme()).toBe('dark');
+    core.setTheme('light');
+    expect(service.resolvedScheme()).toBe('light');
+  });
+
   it('should toggle from light to dark', () => {
     const { service, core } = setup();
     core.setTheme('light');
@@ -88,5 +95,27 @@ describe('ThemeToggleService', () => {
     const { service } = setup(false);
     service.toggle();
     expect(service.isDark()).toBe(true);
+  });
+
+  it('should not warn when toggling between light and dark', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    const { service, core } = setup();
+    core.setTheme('light');
+
+    service.toggle();
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(service.selectedTheme()).toBe('dark');
+  });
+
+  it('warns when toggling from a custom theme and switches to dark', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    const { service, core } = setup(false, ['light', 'dark', 'system', 'ocean']);
+    core.setTheme('ocean');
+
+    service.toggle();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('ThemeToggleService only toggles between'),
+    );
+    expect(service.selectedTheme()).toBe('dark');
   });
 });
