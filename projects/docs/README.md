@@ -1,6 +1,6 @@
 # ngx-theme-stack Docs
 
-Official documentation site for **ngx-theme-stack**, built with **Astro 6 + Starlight** (theme-next) and Tailwind CSS v4.
+Official documentation site for **ngx-theme-stack**, built with **Astro 7 + Starlight** (theme-next) and Tailwind CSS v4.
 
 Live site: https://ngx-theme-stack-docs.wanderlee.site/
 
