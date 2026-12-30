@@ -113,9 +113,9 @@ export function isValidThemeName(name: string): boolean {
  * });
  * ```
  */
-export interface NgThemeOption {
+export interface NgThemeOption<T extends string = string> {
   /** Theme identifier. Must match {@link THEME_NAME_PATTERN}. */
-  name: string;
+  readonly name: T;
   /**
    * Optional color-scheme hint for native UI widgets when this theme is active.
    * - Omitted (or `'auto'`): no hint is set; the browser decides.
@@ -123,14 +123,14 @@ export interface NgThemeOption {
    *
    * Any other value is invalid and is treated as `'auto'`.
    */
-  scheme?: NgColorScheme;
+  readonly scheme?: NgColorScheme;
 }
 
 /**
  * Single entry in a `themes` array. Accepts either a plain string or a
  * {@link NgThemeOption} object.
  */
-export type NgThemeInput = string | NgThemeOption;
+export type NgThemeInput<T extends string = string> = NgTheme<T> | NgThemeOption<T>;
 
 /**
  * Normalized internal representation of every theme, regardless of the
@@ -138,9 +138,9 @@ export type NgThemeInput = string | NgThemeOption;
  */
 export interface ResolvedTheme {
   /** Theme identifier, validated to be a valid CSS identifier. */
-  name: string;
+  readonly name: string;
   /** Color-scheme hint to apply. Defaults to `'auto'` when omitted. */
-  scheme: NgColorScheme;
+  readonly scheme: NgColorScheme;
 }
 
 /**
@@ -214,23 +214,23 @@ export type NgStrategy = 'blocking' | 'critters';
  */
 export interface NgConfig<T extends string = string & {}> {
   /** The theme to use on first visit or when no preference is saved. Default: 'system'. */
-  defaultTheme: NgTheme<T>;
+  readonly defaultTheme: NgTheme<T>;
 
   /** Key used to persist theme preference in localStorage. Default: 'ngx-theme-stack'. */
-  storageKey: string;
+  readonly storageKey: string;
 
   /** 
    * How the theme should be applied to the document (via class, attribute or both). 
    * Default: 'class'.
    */
-  mode: NgMode;
+  readonly mode: NgMode;
 
   /** 
    * Performance strategy for anti-flash.
    * Use 'critters' (default) to inline all theme CSS in <head> — works for CSR, SSR, and SSG.
    * Use 'blocking' to load themes.css as a render-blocking stylesheet (HTTP-cacheable).
    */
-  strategy: NgStrategy;
+  readonly strategy: NgStrategy;
 
   /**
    * The merged list of supported theme inputs, always including the built-in
@@ -257,5 +257,28 @@ export interface NgConfig<T extends string = string & {}> {
    *   { name: 'ocean', scheme: 'dark' },
    * ] as const
    */
-  themes: (NgTheme<T> | NgThemeOption)[];
+  readonly themes: readonly (NgTheme<T> | NgThemeOption<T>)[];
+}
+
+/**
+ * Input options accepted by {@link provideThemeStack}.
+ *
+ * This is the user-facing configuration surface; it intentionally excludes
+ * derived state such as the normalized theme metadata.
+ */
+export interface NgThemeStackOptions<T extends string = string & {}> {
+  /** The theme to use on first visit or when no preference is saved. Default: 'system'. */
+  readonly defaultTheme?: NgTheme<T>;
+
+  /** Key used to persist theme preference in localStorage. Default: 'ngx-theme-stack'. */
+  readonly storageKey?: string;
+
+  /** How the theme should be applied to the document. Default: 'class'. */
+  readonly mode?: NgMode;
+
+  /** Performance strategy for anti-flash. Default: 'critters'. */
+  readonly strategy?: NgStrategy;
+
+  /** Additional themes to merge after the built-in defaults. */
+  readonly themes?: readonly (NgTheme<T> | NgThemeOption<T>)[];
 }

@@ -7,6 +7,7 @@ import {
   NgConfig,
   NgTheme,
   NgThemeOption,
+  NgThemeStackOptions,
   THEME_NAME_PATTERN,
 } from '../types';
 
@@ -93,7 +94,7 @@ export const NGX_THEME_STACK_CONFIG = new InjectionToken<NgConfig<string>>(
  * })
  */
 export function provideThemeStack<const T extends string = DefaultNgTheme>(
-  config: Partial<NgConfig<T>> = {},
+  config: NgThemeStackOptions<T> = {},
 ) {
   // Validate user-supplied themes. A name has to be a usable CSS class
   // identifier: it is emitted as `.name` in class mode, written into

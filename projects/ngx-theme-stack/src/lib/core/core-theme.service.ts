@@ -40,10 +40,12 @@ export class CoreThemeService {
    * Derived from the merged `themes` config once at construction, so every
    * service sees the same normalized list.
    */
-  readonly resolvedThemes: ResolvedTheme[] = normalizeThemeInputs(this.#config.themes);
+  readonly resolvedThemes: readonly ResolvedTheme[] = normalizeThemeInputs(
+    this.#config.themes,
+  );
 
   /** Normalized list of available theme names for Select/Cycle services. */
-  readonly availableThemes: NgTheme[] = this.resolvedThemes.map((t) => t.name);
+  readonly availableThemes: readonly NgTheme[] = this.resolvedThemes.map((t) => t.name);
 
   /** O(1) name→scheme lookup. */
   readonly #schemeByName: ReadonlyMap<string, NgColorScheme> = new Map(

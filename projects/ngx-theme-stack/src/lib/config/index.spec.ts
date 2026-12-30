@@ -52,6 +52,21 @@ describe('provideThemeStack', () => {
     expect('resolvedThemes' in config).toBe(false);
   });
 
+  it('should infer custom names from object-form themes', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideThemeStack({
+          themes: [{ name: 'forest' }],
+          defaultTheme: 'forest',
+        }),
+      ],
+    });
+
+    const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
+    expect(config.defaultTheme).toBe('forest');
+    expect(config.themes).toEqual(['system', 'light', 'dark', { name: 'forest' }]);
+  });
+
   it('should mix string and object-form themes', () => {
     TestBed.configureTestingModule({
       providers: [
