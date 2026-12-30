@@ -14,6 +14,15 @@ export default defineConfig({
             SocialIcons: './src/components/SocialIcons.astro',
           },
           customCss: ['./src/styles/global.css'],
+          head: [
+            { tag: 'meta', attrs: { property: 'og:image', content: 'https://ngx-theme-stack-docs.wanderlee.site/banner.png' } },
+            { tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
+            { tag: 'meta', attrs: { property: 'og:image:width', content: '1344' } },
+            { tag: 'meta', attrs: { property: 'og:image:height', content: '756' } },
+            { tag: 'meta', attrs: { property: 'og:image:alt', content: 'ngx-theme-stack — Premium theme management for Angular' } },
+            { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://ngx-theme-stack-docs.wanderlee.site/banner.png' } },
+            { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'ngx-theme-stack — Premium theme management for Angular' } },
+          ],
           defaultLocale: 'root',
           locales: {
               root: { label: 'English', lang: 'en' },
