@@ -100,12 +100,12 @@ export class ThemeToggle {
 When you use custom themes, the library can also apply a `color-scheme` hint to the root element so that native UI widgets (scrollbars, form controls) match the active theme.
 
 ```typescript
-// Legacy: string form — no hint on custom themes
+// String form — shorthand (no explicit hint for custom themes)
 provideThemeStack({
   themes: ['sepia', 'ocean'] as const,
 })
 
-// New: object form — explicit hint per custom theme
+// Object form — explicit hint per custom theme
 provideThemeStack({
   themes: [
     { name: 'sepia', scheme: 'light' },
@@ -114,7 +114,7 @@ provideThemeStack({
 })
 ```
 
-Both shapes can be mixed in the same array:
+Both forms are first-class and can be mixed in the same array:
 
 ```typescript
 provideThemeStack({

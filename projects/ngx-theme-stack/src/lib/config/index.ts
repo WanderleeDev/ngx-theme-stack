@@ -1,15 +1,21 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, Provider } from '@angular/core';
 import { NgxThemeStackError } from '../errors';
 import {
   DEFAULT_THEMES,
   DefaultNgTheme,
+  implicitScheme,
   isValidThemeName,
+  NgColorScheme,
   NgConfig,
   NgTheme,
   NgThemeOption,
   NgThemeStackOptions,
   THEME_NAME_PATTERN,
 } from '../types';
+
+function getThemeScheme(entry: NgTheme<string> | NgThemeOption): NgColorScheme {
+  return typeof entry === 'string' ? implicitScheme(entry) : (entry.scheme ?? 'auto');
+}
 
 /**
  * ⚠ SHARED CONFIGURATION VALUES
@@ -95,7 +101,7 @@ export const NGX_THEME_STACK_CONFIG = new InjectionToken<NgConfig<string>>(
  */
 export function provideThemeStack<const T extends string = DefaultNgTheme>(
   config: NgThemeStackOptions<T> = {},
-) {
+): Provider {
   // Validate user-supplied themes. A name has to be a usable CSS class
   // identifier: it is emitted as `.name` in class mode, written into
   // `classList`, and checked by the anti-flash guard in index.html. Catching it
@@ -122,9 +128,17 @@ export function provideThemeStack<const T extends string = DefaultNgTheme>(
   const mergedThemes = new Map<string, NgTheme | NgThemeOption | NgTheme<T>>();
   for (const entry of [...DEFAULT_NG_CONFIG.themes, ...(config.themes ?? [])]) {
     const name = typeof entry === 'string' ? entry.trim() : entry.name.trim();
-    if (!mergedThemes.has(name)) {
-      mergedThemes.set(name, entry);
+    if (mergedThemes.has(name)) {
+      const existing = mergedThemes.get(name)!;
+      if (getThemeScheme(existing) !== getThemeScheme(entry)) {
+        console.warn(
+          `[ngx-theme-stack] Theme "${name}" is declared more than once with different ` +
+            'schemes; keeping the first declaration.',
+        );
+      }
+      continue;
     }
+    mergedThemes.set(name, entry);
   }
   const themes = [...mergedThemes.values()];
   const mergedNames = [...mergedThemes.keys()];

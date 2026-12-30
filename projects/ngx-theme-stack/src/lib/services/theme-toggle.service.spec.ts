@@ -5,7 +5,7 @@ import { CoreThemeService } from '../core/core-theme.service';
 import { NgConfig } from '../types';
 import { ThemeToggleService } from './theme-toggle.service';
 
-function setup(systemPrefersDark = false) {
+function setup(systemPrefersDark = false, themes: string[] = ['light', 'dark', 'system']) {
   let store: Record<string, string> = {};
 
   vi.stubGlobal('localStorage', {
@@ -31,7 +31,7 @@ function setup(systemPrefersDark = false) {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
-    themes: ['light', 'dark', 'system'],
+    themes,
     strategy: 'critters',
   };
 
@@ -95,5 +95,27 @@ describe('ThemeToggleService', () => {
     const { service } = setup(false);
     service.toggle();
     expect(service.isDark()).toBe(true);
+  });
+
+  it('should not warn when toggling between light and dark', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    const { service, core } = setup();
+    core.setTheme('light');
+
+    service.toggle();
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(service.selectedTheme()).toBe('dark');
+  });
+
+  it('warns when toggling from a custom theme and switches to dark', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    const { service, core } = setup(false, ['light', 'dark', 'system', 'ocean']);
+    core.setTheme('ocean');
+
+    service.toggle();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('ThemeToggleService only toggles between'),
+    );
+    expect(service.selectedTheme()).toBe('dark');
   });
 });

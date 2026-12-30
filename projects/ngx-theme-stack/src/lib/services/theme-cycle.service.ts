@@ -30,10 +30,15 @@ export class ThemeCycleService {
     return this.availableThemes.indexOf(this.selectedTheme());
   });
 
-  /** The theme that comes before the currently selected theme in the cycle. */
+  /**
+   * The theme that comes before the currently selected theme in the cycle.
+   * When the current theme is not in the cycle, this is the last theme (the
+   * one that wraps into the first).
+   */
   readonly preceding = computed(() => {
     const index = this.cycleIndex();
     const len = this.availableThemes.length;
+    if (index === -1) return this.availableThemes[len - 1];
     return this.availableThemes[(index - 1 + len) % len];
   });
 

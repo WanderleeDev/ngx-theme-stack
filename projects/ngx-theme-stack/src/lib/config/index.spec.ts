@@ -176,4 +176,36 @@ describe('provideThemeStack', () => {
     expect(config.defaultTheme).toBe('dark');
     expect(config.mode).toBe('attribute');
   });
+
+  it('should warn on conflicting duplicate theme schemes and keep the first declaration', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    TestBed.configureTestingModule({
+      providers: [
+        provideThemeStack({
+          themes: [
+            'sepia',
+            { name: 'sepia', scheme: 'light' },
+            { name: 'light', scheme: 'dark' },
+          ],
+        }),
+      ],
+    });
+
+    const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
+    expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia']);
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Theme "sepia"'));
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Theme "light"'));
+    warnSpy.mockRestore();
+  });
+
+  it('should not warn for duplicate themes with the same effective scheme', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
+    TestBed.configureTestingModule({
+      providers: [provideThemeStack({ themes: ['sepia', { name: 'sepia' }] })],
+    });
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });

@@ -279,6 +279,9 @@ export interface NgThemeStackOptions<T extends string = string & {}> {
   /** Performance strategy for anti-flash. Default: 'critters'. */
   readonly strategy?: NgStrategy;
 
-  /** Additional themes to merge after the built-in defaults. */
+  /**
+   * Additional themes to merge after the built-in defaults. Duplicate names are
+   * ignored (first declaration wins); conflicting schemes emit a warning.
+   */
   readonly themes?: readonly (NgTheme<T> | NgThemeOption<T>)[];
 }

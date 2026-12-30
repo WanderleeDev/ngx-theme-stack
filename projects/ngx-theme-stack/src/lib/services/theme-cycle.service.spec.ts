@@ -98,10 +98,17 @@ describe('ThemeCycleService', () => {
       themes: ['light', 'dark'], // len = 2
     });
     expect(service.cycleIndex()).toBe(-1);
-    // index = -1
-    // preceding: (-1 - 1 + 2) % 2 = 0 -> themes[0] = 'light'
-    // upcoming: (-1 + 1) % 2 = 0 -> themes[0] = 'light'
-    expect(service.preceding()).toBe('light');
+    expect(service.preceding()).toBe('dark');
+    expect(service.upcoming()).toBe('light');
+  });
+
+  it('should wrap to the last theme for preceding with 3+ themes when cycleIndex is -1', () => {
+    const { service } = setup({
+      defaultTheme: 'system',
+      themes: ['light', 'dark', 'sepia'],
+    });
+    expect(service.cycleIndex()).toBe(-1);
+    expect(service.preceding()).toBe('sepia');
     expect(service.upcoming()).toBe('light');
   });
 
