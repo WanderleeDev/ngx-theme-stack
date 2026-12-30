@@ -96,6 +96,9 @@ export function parseThemeEntry(
 /**
  * Parses the raw body of a `themes: [...]` array into ordered theme names and
  * a `name -> scheme` map for the entries that declare a hint.
+ *
+ * Repeated theme names are deduplicated first-wins, matching runtime
+ * `normalizeThemeInputs` behavior.
  */
 export function parseThemeInputArray(body: string): {
   themes: string[];

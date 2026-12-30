@@ -4,6 +4,7 @@ import { assertAngularProject, buildProvideCall } from '../ng-add/utils';
 import { COLOR_SCHEMES, DEFAULT_COLOR_SCHEME, DEFAULTS, describeInvalidThemeName, THEME_NAME_PATTERN } from '../ng-add/constants';
 import { Schema } from './schema';
 import { buildAntiFlashScript } from '../utils/anti-flash-script';
+import { buildCrittersTrick } from '../utils/critters-trick';
 import { parseThemeInputArray } from '../utils/theme-input';
 
 // ── Regex patterns ────────────────────────────────────────────────────────────
@@ -140,45 +141,6 @@ function extractConfig(
   };
 }
 
-// ── Anti-flash script generation ──────────────────────────────────────────────
-
-// ── Critters Trick div generation ─────────────────────────────────────────────
-
-/**
- * Generates the hidden divs for the Critters Trick based on the mode.
- *
- * When Angular builds for production, Critters inlines "critical" CSS.
- * It determines "critical" by checking which selectors match elements in the HTML.
- * By placing hidden divs with the theme class/attribute, we trick Critters into
- * inlining ALL theme token blocks — achieving zero-network-request CSS for themes.
- *
- * @param themes - The list of themes to generate divs for (excludes 'system').
- * @param mode   - 'class' | 'attribute' | 'both'
- */
-function buildCrittersDivs(themes: string[], mode: string): string {
-  // 'system' is a meta-theme that resolves to 'light' or 'dark'; no CSS selector needed.
-  const renderableThemes = themes.filter((t) => t !== 'system');
-
-  const divs = renderableThemes
-    .map((theme) => {
-      if (mode === 'class') {
-        return `      <div class="${theme}"></div>`;
-      } else if (mode === 'attribute') {
-        return `      <div data-theme="${theme}"></div>`;
-      } else {
-        return `      <div class="${theme}" data-theme="${theme}"></div>`;
-      }
-    })
-    .join('\n');
-
-  return (
-    `<!-- ngx-theme-stack critters-trick -->\n` +
-    `    <div id="ngx-theme-stack-critters-trick" hidden aria-hidden="true" style="display: none; overflow: hidden; clip-path: inset(50%); position: absolute;">\n${divs}\n    </div>\n` +
-    `    <!-- /ngx-theme-stack critters-trick -->`
-  );
-}
-
-
 // ── Schematic factory ─────────────────────────────────────────────────────────
 
 /**
@@ -287,7 +249,7 @@ export function sync(options: Schema): Rule {
       }
 
       if (strategy === 'critters') {
-        const crittersBlock = buildCrittersDivs(config.themes, config.mode);
+        const crittersBlock = buildCrittersTrick(config.themes, config.mode);
         const CRITTERS_ID_RE = /<div id="ngx-theme-stack-critters-trick"[\s\S]*?<\/div>/;
 
         if (CRITTERS_BLOCK_RE.test(content)) {
