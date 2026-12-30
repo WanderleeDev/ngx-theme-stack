@@ -46,8 +46,19 @@ describe('buildAntiFlashScript', () => {
       schemeMap: { sepia: 'auto' },
     });
     expect(script).toContain(
-      "if(sc==='auto'){e.style.removeProperty('color-scheme');}",
+      "if(sc==='auto'||sc===''){e.style.removeProperty('color-scheme');}",
     );
+  });
+
+  it('falls back to implicit light/dark hints when schemeMap omits built-ins', () => {
+    const script = buildAntiFlashScript({
+      storageKey: 'key',
+      defaultTheme: 'system',
+      mode: 'class',
+      themes: ['system', 'light', 'dark', 'sepia'],
+      schemeMap: { sepia: 'light' },
+    });
+    expect(script).toContain("||(t==='light'||t==='dark'?t:'')");
   });
 
   it('never emits a none branch, because none is no longer a valid scheme', () => {
