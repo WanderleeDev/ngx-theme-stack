@@ -14,6 +14,9 @@ export class ThemeToggleService {
   /** Resolved theme currently applied to the DOM. Always concrete — never `'system'`. */
   readonly resolvedTheme = this.#core.resolvedTheme;
 
+  /** Color-scheme hint for the active theme, or `'auto'` when none. */
+  readonly resolvedScheme = this.#core.resolvedScheme;
+
   /** The theme explicitly selected by the user. May be `'system'`. */
   readonly selectedTheme = this.#core.selectedTheme;
 

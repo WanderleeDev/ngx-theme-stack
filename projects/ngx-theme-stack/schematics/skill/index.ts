@@ -273,9 +273,9 @@ Foundation service managing state (signals), persistence, system preference, and
 | \`resolvedTheme()\` | \`Signal<string>\` | Active theme applied to DOM (never \`'system'\`). |
 | \`isDark()\` / \`isLight()\` | \`Signal<boolean>\` | \`true\` for dark/light (returns \`false\` for custom themes). |
 | \`isSystem()\` / \`isHydrated()\` | \`Signal<boolean>\` | System choice active / SSR hydration finished. |
-| \`availableThemes\` | \`string[]\` | All configured themes including built-ins. |
-| \`themeNames\` | \`string[]\` | Same list, plain names only — bind directly in templates. |
+| \`availableThemes\` | \`string[]\` | Normalized theme names including built-ins. |
 | \`resolvedThemes\` | \`{ name, scheme }[]\` | Normalized themes with their color-scheme hint. |
+| \`resolvedScheme()\` | \`Signal<NgColorScheme>\` | Color-scheme hint for the active theme (\`'light' \\| \`'dark'\` \\| \`'auto'\`). |
 | \`setTheme(theme)\` | \`(theme: string) => void\` | Validates, persists, and applies the theme to DOM. |
 
 ---

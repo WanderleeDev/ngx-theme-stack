@@ -5,24 +5,18 @@ import {
   DefaultNgTheme,
   isValidThemeName,
   NgConfig,
-  normalizeThemeInputs,
   NgTheme,
-  NgThemeInput,
   NgThemeOption,
   THEME_NAME_PATTERN,
 } from '../types';
 
 /**
- * ⚠ ATTENTION: SHARED CONFIGURATION VALUES
+ * ⚠ SHARED CONFIGURATION VALUES
  *
- * These defaults MUST match the schematic defaults in:
- * projects/ngx-theme-stack/schematics/ng-add/constants.ts → DEFAULTS
- *
- * Schematics compile to CommonJS and cannot import from this ESM file,
- * so the values are intentionally duplicated. Change both at the same time.
- *
- * If you change defaults here, also update:
- * schematics/ng-add/constants.ts → DEFAULTS + DEFAULT_THEMES
+ * The schematic copies of these defaults are generated from DEFAULT_NG_CONFIG
+ * by scripts/generate-schematic-constants.mjs → schematics/ng-add/generated-config.ts.
+ * Schematics compile to CommonJS and cannot import this ESM file, so the build
+ * copies the values; src/schematics/generated-config.spec.ts asserts they match.
  */
 
 export const DEFAULT_NG_CONFIG: NgConfig = {
@@ -30,8 +24,7 @@ export const DEFAULT_NG_CONFIG: NgConfig = {
   storageKey: 'ngx-theme-stack',
   mode: 'class',
   strategy: 'critters',
-  themes: [...DEFAULT_THEMES] as (NgTheme | NgThemeOption)[],
-  resolvedThemes: normalizeThemeInputs(DEFAULT_THEMES as unknown as NgThemeInput[]),
+  themes: [...DEFAULT_THEMES],
 };
 
 // The token uses NgConfig<string> because Angular DI resolves types at runtime
@@ -49,7 +42,7 @@ export const NGX_THEME_STACK_CONFIG = new InjectionToken<NgConfig<string>>(
  *
  * The `themes` option accepts **additional** theme identifiers beyond the
  * built-in defaults. They are merged with `'light'`, `'dark'`, and `'system'`
- * so that the resolved {@link NgConfig.themes} array always includes all of
+ * so that the merged {@link NgConfig.themes} array always includes all of
  * them — your custom values are appended after the built-ins.
  *
  * **Defaults:**
@@ -108,7 +101,7 @@ export function provideThemeStack<const T extends string = DefaultNgTheme>(
   // here turns what used to be a silent first-paint flash, or a theme that
   // never matched its styles, into a build error.
   if (config.themes) {
-    for (const entry of config.themes as NgThemeInput[]) {
+    for (const entry of config.themes) {
       const name = typeof entry === 'string' ? entry : entry.name;
       if (name.trim() === '') {
         throw new NgxThemeStackError('Theme cannot be empty or whitespace.');
@@ -123,27 +116,21 @@ export function provideThemeStack<const T extends string = DefaultNgTheme>(
     }
   }
 
-  // Resolve built-in + user themes into a single list of names.
-  const builtinNames: string[] = [...DEFAULT_NG_CONFIG.themes].map((t) =>
-    typeof t === 'string' ? t : t.name,
-  );
-  const userNames: string[] = config.themes
-    ? (config.themes as NgThemeInput[]).map((t) =>
-        typeof t === 'string' ? t.trim() : t.name.trim(),
-      )
-    : [];
-  const themes: string[] = Array.from(new Set([...builtinNames, ...userNames]));
+  // Merge built-in and user themes by name (first wins), preserving the input
+  // shape so custom themes keep their scheme hints until the runtime normalizes.
+  const mergedThemes = new Map<string, NgTheme | NgThemeOption | NgTheme<T>>();
+  for (const entry of [...DEFAULT_NG_CONFIG.themes, ...(config.themes ?? [])]) {
+    const name = typeof entry === 'string' ? entry.trim() : entry.name.trim();
+    if (!mergedThemes.has(name)) {
+      mergedThemes.set(name, entry);
+    }
+  }
+  const themes = [...mergedThemes.values()];
+  const mergedNames = [...mergedThemes.keys()];
 
-  // Normalize to ResolvedTheme[] (with per-theme scheme hints).
-  const allInputs: NgThemeInput[] = [
-    ...DEFAULT_NG_CONFIG.themes,
-    ...(config.themes ?? []),
-  ];
-  const resolvedThemes = normalizeThemeInputs(allInputs);
-
-  if (config.defaultTheme && !themes.includes(config.defaultTheme as string)) {
+  if (config.defaultTheme && !mergedThemes.has(config.defaultTheme)) {
     throw new NgxThemeStackError(
-      `"defaultTheme" must be one of the resolved themes: [${themes.join(', ')}].`,
+      `"defaultTheme" must be one of the resolved themes: [${mergedNames.join(', ')}].`,
     );
   }
 
@@ -154,12 +141,11 @@ export function provideThemeStack<const T extends string = DefaultNgTheme>(
   return {
     provide: NGX_THEME_STACK_CONFIG,
     useValue: {
-      ...DEFAULT_NG_CONFIG,
-      ...config,
-      // `themes` stays the merged, deduplicated name list (backwards compatible);
-      // `resolvedThemes` carries the normalized per-theme scheme hints.
-      themes: themes as unknown as NgTheme[],
-      resolvedThemes,
-    } as NgConfig<string>,
+      defaultTheme: config.defaultTheme ?? DEFAULT_NG_CONFIG.defaultTheme,
+      storageKey: config.storageKey ?? DEFAULT_NG_CONFIG.storageKey,
+      mode: config.mode ?? DEFAULT_NG_CONFIG.mode,
+      strategy: config.strategy ?? DEFAULT_NG_CONFIG.strategy,
+      themes,
+    } satisfies NgConfig<string>,
   };
 }

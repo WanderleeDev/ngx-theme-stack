@@ -2,7 +2,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NGX_THEME_STACK_CONFIG } from '../config';
 import { CoreThemeService } from '../core/core-theme.service';
-import { NgConfig, normalizeThemeInputs } from '../types';
+import { NgConfig } from '../types';
 import { ThemeToggleService } from './theme-toggle.service';
 
 function setup(systemPrefersDark = false) {
@@ -33,7 +33,6 @@ function setup(systemPrefersDark = false) {
     mode: 'class',
     themes: ['light', 'dark', 'system'],
     strategy: 'critters',
-    resolvedThemes: normalizeThemeInputs(['light', 'dark', 'system']),
   };
 
   TestBed.configureTestingModule({
@@ -62,6 +61,14 @@ describe('ThemeToggleService', () => {
   it('should expose resolvedTheme signal', () => {
     const { service } = setup(false);
     expect(service.resolvedTheme()).toBe('light');
+  });
+
+  it('should expose resolvedScheme signal for the active theme', () => {
+    const { service, core } = setup(false);
+    core.setTheme('dark');
+    expect(service.resolvedScheme()).toBe('dark');
+    core.setTheme('light');
+    expect(service.resolvedScheme()).toBe('light');
   });
 
   it('should toggle from light to dark', () => {

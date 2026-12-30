@@ -5,11 +5,9 @@
  * config/index.ts already imports from types.ts, so placing DEFAULT_THEMES
  * here avoids any circular dependency.
  *
- * ⚠ KEEP IN SYNC with the duplicate in:
- * projects/ngx-theme-stack/schematics/ng-add/constants.ts → DEFAULT_THEMES
- *
- * Schematics compile to CommonJS and cannot import from this ESM file,
- * so the values are intentionally duplicated. Change both at the same time.
+ * Copied into the schematics by scripts/generate-schematic-constants.mjs;
+ * src/schematics/generated-config.spec.ts asserts the generated copy stays
+ * in sync.
  */
 export const DEFAULT_THEMES = ['system', 'light', 'dark'] as const;
 
@@ -89,10 +87,9 @@ export type NgColorScheme = (typeof NG_COLOR_SCHEMES)[number];
  *   means: `.lucky.theme` looks for two classes while the class token is the
  *   single string `lucky.theme`, so the styles never match, with no error.
  *
- * ⚠ KEEP IN SYNC with THEME_NAME_PATTERN in
- * projects/ngx-theme-stack/schematics/ng-add/constants.ts — the schematics are
- * CommonJS and cannot import this ESM module, so the pattern is duplicated and
- * a spec asserts both copies are identical.
+ * Copied into the schematics by scripts/generate-schematic-constants.mjs
+ * (as THEME_NAME_SOURCE in schematics/ng-add/generated-config.ts); the
+ * generated-config spec asserts the copy stays in sync.
  */
 export const THEME_NAME_SOURCE = '^-?[a-zA-Z_][a-zA-Z0-9_-]*$';
 
@@ -236,7 +233,9 @@ export interface NgConfig<T extends string = string & {}> {
   strategy: NgStrategy;
 
   /**
-   * The list of supported theme identifiers.
+   * The merged list of supported theme inputs, always including the built-in
+   * themes (`'light'`, `'dark'`, `'system'`). User entries are appended after
+   * the built-ins and deduplicated by name (first wins).
    *
    * Accepts two input shapes (mixable in one array):
    * - **String**: plain theme name. No color-scheme hint is applied for custom
@@ -244,33 +243,19 @@ export interface NgConfig<T extends string = string & {}> {
    * - **Object**: `{ name, scheme? }`. Use when a custom theme needs an
    *   explicit `color-scheme` hint so native UI widgets match the theme.
    *
-   * The built-in themes (`'light'`, `'dark'`, `'system'`) are **always
-   * included** in the resolved list even if not in your array. Your entries
-   * are appended after them.
+   * The runtime normalizes this list once in `CoreThemeService` to derive
+   * theme names and color-scheme hints.
    *
    * @example
-   * // Legacy: string-only (works, no hints on custom themes)
+   * // String form
    * themes: ['sepia', 'ocean'] as const
    *
    * @example
-   * // New: object form with scheme hints
+   * // Object form with scheme hints
    * themes: [
    *   { name: 'sepia', scheme: 'light' },
    *   { name: 'ocean', scheme: 'dark' },
    * ] as const
-   *
-   * Resolved value stored in `resolvedThemes` (see {@link NgConfig.resolvedThemes}):
-   * // [{ name: 'system', scheme: 'auto' }, { name: 'light', scheme: 'light' },
-   * //  { name: 'dark', scheme: 'dark' }, { name: 'sepia', scheme: 'light' },
-   * //  { name: 'ocean', scheme: 'dark' }]
    */
   themes: (NgTheme<T> | NgThemeOption)[];
-
-  /**
-   * Internal, normalized view of {@link NgConfig.themes}.
-   * Populated by {@link normalizeThemeInputs}; read-only for consumers.
-   * The public `themes` field is user-facing, while `resolvedThemes` carries
-   * the parsed scheme hints.
-   */
-  resolvedThemes: ResolvedTheme[];
 }

@@ -11,7 +11,7 @@ describe('provideThemeStack', () => {
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
     expect(config.themes).toEqual(DEFAULT_NG_CONFIG.themes);
-    expect(config.resolvedThemes).toEqual(DEFAULT_NG_CONFIG.resolvedThemes);
+    expect('resolvedThemes' in config).toBe(false);
   });
 
   it('should merge custom themes with default themes', () => {
@@ -27,17 +27,9 @@ describe('provideThemeStack', () => {
     // Default themes: ['system', 'light', 'dark']
     // Merged: default themes + custom themes (avoiding duplicates)
     expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia', 'ocean']);
-    // Custom themes get implicit 'auto' scheme
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
-      { name: 'sepia', scheme: 'auto' },
-      { name: 'ocean', scheme: 'auto' },
-    ]);
   });
 
-  it('should normalize object-form themes with explicit scheme', () => {
+  it('should preserve object-form themes in the merged themes list', () => {
     TestBed.configureTestingModule({
       providers: [
         provideThemeStack({
@@ -50,14 +42,14 @@ describe('provideThemeStack', () => {
     });
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
-    expect(config.themes).toEqual(['system', 'light', 'dark', 'sepia', 'ocean']);
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
+    expect(config.themes).toEqual([
+      'system',
+      'light',
+      'dark',
       { name: 'sepia', scheme: 'light' },
       { name: 'ocean', scheme: 'dark' },
     ]);
+    expect('resolvedThemes' in config).toBe(false);
   });
 
   it('should mix string and object-form themes', () => {
@@ -70,12 +62,11 @@ describe('provideThemeStack', () => {
     });
 
     const config = TestBed.inject(NGX_THEME_STACK_CONFIG);
-    expect(config.themes).toEqual(['system', 'light', 'dark', 'forest', 'sand']);
-    expect(config.resolvedThemes).toEqual([
-      { name: 'system', scheme: 'auto' },
-      { name: 'light', scheme: 'light' },
-      { name: 'dark', scheme: 'dark' },
-      { name: 'forest', scheme: 'auto' },
+    expect(config.themes).toEqual([
+      'system',
+      'light',
+      'dark',
+      'forest',
       { name: 'sand', scheme: 'light' },
     ]);
   });

@@ -2,7 +2,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CoreThemeService } from './core-theme.service';
 import { NGX_THEME_STACK_CONFIG } from '../config';
-import { NgConfig, normalizeThemeInputs, NgThemeInput } from '../types';
+import { NgConfig } from '../types';
 
 function setup(
   config: Partial<NgConfig> = {},
@@ -29,14 +29,12 @@ function setup(
   };
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(matchMediaMock));
 
-  const themes = (config.themes as NgThemeInput[] | undefined) ?? ['light', 'dark', 'system'];
   const fullConfig: NgConfig = {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
-    themes,
+    themes: ['light', 'dark', 'system'],
     strategy: 'critters',
-    resolvedThemes: normalizeThemeInputs(themes as NgThemeInput[]),
     ...config,
   } as NgConfig;
 
@@ -63,7 +61,7 @@ describe('CoreThemeService — per-theme color-scheme hints', () => {
 
   it('applies the user-declared scheme for a custom theme', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', { name: 'sepia', scheme: 'light' } as NgThemeInput],
+      themes: ['light', 'dark', 'system', { name: 'sepia', scheme: 'light' }],
     });
     service.setTheme('sepia');
     TestBed.tick();
@@ -72,7 +70,7 @@ describe('CoreThemeService — per-theme color-scheme hints', () => {
 
   it('applies dark scheme for a custom theme', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', { name: 'ocean', scheme: 'dark' } as NgThemeInput],
+      themes: ['light', 'dark', 'system', { name: 'ocean', scheme: 'dark' }],
     });
     service.setTheme('ocean');
     TestBed.tick();
@@ -81,7 +79,7 @@ describe('CoreThemeService — per-theme color-scheme hints', () => {
 
   it('removes color-scheme when custom theme scheme is auto', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', { name: 'forest' } as NgThemeInput],
+      themes: ['light', 'dark', 'system', { name: 'forest' }],
     });
     service.setTheme('dark');
     TestBed.tick();
@@ -105,17 +103,51 @@ describe('CoreThemeService — per-theme color-scheme hints', () => {
 
   it('accepts object-form themes and validates setTheme on the name', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', { name: 'moss', scheme: 'dark' } as NgThemeInput],
+      themes: ['light', 'dark', 'system', { name: 'moss', scheme: 'dark' }],
     });
     service.setTheme('moss');
     expect(service.selectedTheme()).toBe('moss');
     expect(() => service.setTheme('nope')).toThrow('Invalid theme');
   });
 
-  it('exposes themeNames as a plain string array on select/cycle', () => {
+  it('exposes availableThemes as normalized names on select/cycle', () => {
     const { service } = setup({
-      themes: ['light', 'dark', 'system', { name: 'sepia', scheme: 'light' } as NgThemeInput],
+      themes: ['light', 'dark', 'system', { name: 'sepia', scheme: 'light' }],
     });
-    expect(service.themeNames).toEqual(['light', 'dark', 'system', 'sepia']);
+    expect(service.availableThemes).toEqual(['light', 'dark', 'system', 'sepia']);
+  });
+
+  it('exposes resolvedScheme for the active theme', () => {
+    const { service } = setup({
+      themes: [
+        'light',
+        'dark',
+        'system',
+        { name: 'sepia', scheme: 'light' },
+        { name: 'ocean', scheme: 'dark' },
+        { name: 'forest' },
+      ],
+    });
+
+    service.setTheme('light');
+    expect(service.resolvedScheme()).toBe('light');
+
+    service.setTheme('dark');
+    expect(service.resolvedScheme()).toBe('dark');
+
+    service.setTheme('sepia');
+    expect(service.resolvedScheme()).toBe('light');
+
+    service.setTheme('ocean');
+    expect(service.resolvedScheme()).toBe('dark');
+
+    service.setTheme('forest');
+    expect(service.resolvedScheme()).toBe('auto');
+  });
+
+  it('resolves resolvedScheme for system to the OS preference', () => {
+    const { service } = setup({}, {}, true);
+    expect(service.resolvedTheme()).toBe('dark');
+    expect(service.resolvedScheme()).toBe('dark');
   });
 });

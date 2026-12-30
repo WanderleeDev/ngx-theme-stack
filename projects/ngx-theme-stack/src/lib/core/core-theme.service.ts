@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { NGX_THEME_STACK_CONFIG } from '../config';
 import { NgxThemeStackError } from '../errors';
-import { NgSystemTheme, NgTheme, NgThemeInput, ResolvedTheme, THEME_NAME_PATTERN, normalizeThemeInputs } from '../types';
+import { NgColorScheme, NgSystemTheme, NgTheme, ResolvedTheme, THEME_NAME_PATTERN, normalizeThemeInputs } from '../types';
 
 /**
  * Core service for managing the application's color theme.
@@ -34,31 +34,24 @@ export class CoreThemeService {
   /** The initial stored theme read from localStorage on startup. */
   readonly #initialStoredTheme = this.readStoredTheme();
 
-  /** List of available themes for Select/Cycle services. Defaults to ['system', 'light', 'dark']. */
-  readonly availableThemes = this.#config.themes;
-
   /**
    * Normalized themes with per-theme color-scheme hints.
    *
-   * Falls back to deriving the list from `themes` when a config is injected
-   * without `resolvedThemes` (e.g. a hand-rolled `NGX_THEME_STACK_CONFIG`
-   * provider in tests), so the service never loses its valid-theme set.
+   * Derived from the merged `themes` config once at construction, so every
+   * service sees the same normalized list.
    */
-  readonly resolvedThemes: ResolvedTheme[] =
-    this.#config.resolvedThemes ?? normalizeThemeInputs(this.#config.themes as NgThemeInput[]);
+  readonly resolvedThemes: ResolvedTheme[] = normalizeThemeInputs(this.#config.themes);
 
-  /** Plain string array of theme names, suitable for template binding. */
-  readonly themeNames: string[] = this.resolvedThemes.map((t) => t.name);
+  /** Normalized list of available theme names for Select/Cycle services. */
+  readonly availableThemes: NgTheme[] = this.resolvedThemes.map((t) => t.name);
 
   /** O(1) name→scheme lookup. */
-  readonly #schemeByName: ReadonlyMap<string, string> = new Map(
-    this.resolvedThemes.map((t) => [t.name, t.scheme]),
+  readonly #schemeByName: ReadonlyMap<string, NgColorScheme> = new Map(
+    this.resolvedThemes.map((t): [string, NgColorScheme] => [t.name, t.scheme]),
   );
 
   /** Internal Set for O(1) existence checks. Built from normalized names. */
-  readonly #validThemes = new Set<NgTheme>(
-    this.resolvedThemes.map((t) => t.name as NgTheme),
-  );
+  readonly #validThemes = new Set<string>(this.resolvedThemes.map((t) => t.name));
 
   /**
    * The anti-flash class to remove from the host element.
@@ -87,6 +80,15 @@ export class CoreThemeService {
   readonly resolvedTheme = computed(() => {
     const theme = this.#selectedTheme();
     return theme === 'system' ? this.#systemPreference() : theme;
+  });
+
+  /**
+   * Color-scheme hint for the active theme (`'light'` or `'dark'`), or
+   * `'auto'` when the theme has no explicit hint.
+   */
+  readonly resolvedScheme = computed<NgColorScheme>(() => {
+    const scheme = this.#schemeByName.get(this.resolvedTheme());
+    return scheme === 'light' || scheme === 'dark' ? scheme : 'auto';
   });
 
   /**
@@ -186,8 +188,8 @@ export class CoreThemeService {
 
   private resolveInitialTheme(): NgTheme {
     const theme = this.#initialStoredTheme;
-    if (theme && this.#validThemes.has(theme as NgTheme)) {
-      return theme as NgTheme;
+    if (theme && this.#validThemes.has(theme)) {
+      return theme;
     }
     return this.#config.defaultTheme;
   }
@@ -222,7 +224,7 @@ export class CoreThemeService {
       this.applyThemeClasses(host, theme);
     }
 
-    this.applyColorSchemeHint(host, theme);
+    this.applyColorSchemeHint(host);
   }
 
   private applyThemeAttribute(host: HTMLElement, theme: NgTheme): void {
@@ -234,18 +236,13 @@ export class CoreThemeService {
     host.classList.add(theme);
   }
 
-  private applyColorSchemeHint(host: HTMLElement, theme: NgTheme): void {
-    // A positive whitelist, not a comparison against 'auto': only the two values
-    // that mean something are written. Anything else — including a hand-written
-    // config whose `resolvedThemes` bypassed normalizedThemeInputs and the
-    // compiler — falls through to removing the hint, which is what 'auto' means.
-    // Without this, an arbitrary string would reach setProperty('color-scheme').
-    const scheme = this.#schemeByName.get(theme);
-    if (scheme === 'light' || scheme === 'dark') {
-      host.style.setProperty('color-scheme', scheme);
+  private applyColorSchemeHint(host: HTMLElement): void {
+    const scheme = this.resolvedScheme();
+    if (scheme === 'auto') {
+      host.style.removeProperty('color-scheme');
       return;
     }
-    host.style.removeProperty('color-scheme');
+    host.style.setProperty('color-scheme', scheme);
   }
 
   private captureAntiFlashClass(): void {
@@ -253,7 +250,7 @@ export class CoreThemeService {
 
     if (
       !THEME_NAME_PATTERN.test(this.#initialStoredTheme) ||
-      !this.#validThemes.has(this.#initialStoredTheme as NgTheme)
+      !this.#validThemes.has(this.#initialStoredTheme)
     ) {
       this.#antiFlashClass = null;
       return;

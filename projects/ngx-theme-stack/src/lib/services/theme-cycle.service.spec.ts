@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ThemeCycleService } from './theme-cycle.service';
 import { NGX_THEME_STACK_CONFIG } from '../config';
 import { CoreThemeService } from '../core/core-theme.service';
-import { NgConfig, normalizeThemeInputs, NgThemeInput } from '../types';
+import { NgConfig } from '../types';
 
 function setup(config: Partial<NgConfig> = {}) {
   let store: Record<string, string> = {};
@@ -20,14 +20,12 @@ function setup(config: Partial<NgConfig> = {}) {
     removeEventListener: vi.fn(),
   }));
 
-  const themes = (config.themes as NgThemeInput[] | undefined) ?? ['light', 'dark', 'system'];
   const fullConfig: NgConfig = {
     defaultTheme: 'system',
     storageKey: 'ngx-theme-stack',
     mode: 'class',
-    themes,
+    themes: ['light', 'dark', 'system'],
     strategy: 'critters',
-    resolvedThemes: normalizeThemeInputs(themes as NgThemeInput[]),
     ...config,
   } as NgConfig;
 
@@ -132,6 +130,24 @@ describe('ThemeCycleService', () => {
     const { service, core } = setup();
     core.setTheme('dark');
     expect(service.resolvedTheme()).toBe('dark');
+  });
+
+  it('should expose resolvedScheme signal for the active theme', () => {
+    const { service, core } = setup({
+      themes: [
+        'light',
+        'dark',
+        'system',
+        { name: 'sepia', scheme: 'light' },
+        { name: 'ocean', scheme: 'dark' },
+      ],
+    });
+
+    core.setTheme('sepia');
+    expect(service.resolvedScheme()).toBe('light');
+
+    core.setTheme('ocean');
+    expect(service.resolvedScheme()).toBe('dark');
   });
 
   it('should expose isDark and isLight signals', () => {
