@@ -16,7 +16,7 @@
 
 ---
 
-## Why ngx-theme-stack?
+## 💡 Why ngx-theme-stack?
 
 A basic theme toggle takes a few lines, until SSR hydration, custom themes, and native browser widgets enter production:
 
@@ -48,7 +48,7 @@ A basic theme toggle takes a few lines, until SSR hydration, custom themes, and 
 
 ---
 
-## Installation
+## 📦 Installation
 
 ### Angular CLI
 
@@ -72,7 +72,7 @@ ng generate ngx-theme-stack:ng-add
 
 ---
 
-## Quick Start
+## 🛠️ Quick Start
 
 ### 1. Register the provider
 
@@ -124,7 +124,7 @@ export class ThemeToggleComponent {
 
 ---
 
-## Custom Themes & Tailwind CSS v4
+## 🎛️ Custom Themes & Tailwind CSS v4
 
 Built-in `system`, `light`, and `dark` are always available. Add custom themes using the string or object form (both are first-class and can be mixed):
 
@@ -179,7 +179,7 @@ ng generate ngx-theme-stack:sync
 
 ---
 
-## SSR & Hydration
+## 🌍 SSR & Hydration
 
 - Use `critters` (default) for SSR/SSG; use `blocking` when you prefer HTTP-cacheable theme stylesheets.
 - Inject theme services in leaf switcher components to avoid re-rendering your whole shell.
@@ -187,7 +187,7 @@ ng generate ngx-theme-stack:sync
 
 ---
 
-## Documentation
+## 📚 Documentation
 
 - **[Getting Started](https://ngx-theme-stack-docs.wanderlee.site/guides/getting-started/)** — installation details and configuration modes.
 - **[Styling & Custom Themes](https://ngx-theme-stack-docs.wanderlee.site/guides/styling/)** — CSS variables and custom palettes.
@@ -198,7 +198,7 @@ ng generate ngx-theme-stack:sync
 
 ---
 
-## Support
+## 🤝 Support
 
 If `ngx-theme-stack` saves you time, consider giving the repository a **star on GitHub** — it helps other Angular developers discover the project.
 
@@ -206,6 +206,6 @@ If `ngx-theme-stack` saves you time, consider giving the repository a **star on 
 - [Report a bug or request a feature](https://github.com/WanderleeDev/ngx-theme-stack/issues)
 - [Explore the docs](https://ngx-theme-stack-docs.wanderlee.site/)
 
-## License
+## 📄 License
 
 MIT © [WanderleeDev](https://github.com/WanderleeDev)
