@@ -66,7 +66,7 @@ export class ThemeCycleService {
   /**
    * Advances to the next theme in the cycle.
    *
-   * Cycle order is determined by the configured `themes` property in `NgConfig`.
+   * Cycle order is determined by the configured `themes` option.
    *
    * If the current theme is not found in the cycle (e.g. set externally),
    * the cycle restarts from the first theme.

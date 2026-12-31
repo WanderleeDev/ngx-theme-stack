@@ -187,6 +187,18 @@ ng generate ngx-theme-stack:sync
 
 ---
 
+## 🔁 Migrating from v3
+
+The documented flow (`provideThemeStack()` plus `ThemeToggleService`, `ThemeCycleService`, or `ThemeSelectService`) is unchanged. Only direct uses of internal APIs need updates:
+
+- `NgConfig`, `NGX_THEME_STACK_CONFIG`, and `DEFAULT_NG_CONFIG` are internal and no longer exported from the package root; configure through `provideThemeStack()` and `NgThemeStackOptions`.
+- `themeNames` was removed from `CoreThemeService`, `ThemeCycleService`, and `ThemeSelectService`; use `availableThemes` (and `CoreThemeService.resolvedThemes` when you need scheme metadata).
+- `resolvedThemes` is no longer part of the configuration/token; read it from `CoreThemeService`.
+- `NgThemeOption` and `NgThemeInput` are now generic, `NgConfig` fields are readonly, and `CoreThemeService` exposes the new `resolvedScheme` signal.
+- `ThemeCycleService.preceding` now returns the last theme when the current theme is not in the cycle.
+
+---
+
 ## 📚 Documentation
 
 - **[Getting Started](https://ngx-theme-stack-docs.wanderlee.site/guides/getting-started/)** — installation details and configuration modes.
