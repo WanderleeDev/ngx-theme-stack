@@ -1,5 +1,7 @@
 # Changelog
 
+# [4.0.0](https://github.com/WanderleeDev/ngx-theme-stack/compare/v4.0.0-next.0...v4.0.0) (2026-12-31)
+
 # [4.0.0-next.0](https://github.com/WanderleeDev/ngx-theme-stack/compare/v3.10.0...v4.0.0-next.0) (2026-12-30)
 
 
