@@ -15,18 +15,21 @@ Ensure your themes are defined in `src/themes.css`. This file is managed by <Bad
 
 ```css
 /* src/themes.css */
-:root {
+:root,
+.light {
   --bg-color: #ffffff;
   --text-color: #1a1a1a;
   --card-bg: #f3f4f6;
 }
 
-[data-theme='dark'] {
+.dark {
   --bg-color: #0f172a;
   --text-color: #f8fafc;
   --card-bg: #1e293b;
 }
 ```
+
+> If you configured `mode: 'attribute'`, use `[data-theme='dark']` (and `[data-theme='light']`) instead of `.dark` / `.light`.
 
 ### 2. Map semantic variables
 

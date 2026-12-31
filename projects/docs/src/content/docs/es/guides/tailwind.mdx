@@ -15,18 +15,21 @@ Asegúrate de que tus temas están definidos en `src/themes.css`. Este archivo e
 
 ```css
 /* src/themes.css */
-:root {
+:root,
+.light {
   --bg-color: #ffffff;
   --text-color: #1a1a1a;
   --card-bg: #f3f4f6;
 }
 
-[data-theme='dark'] {
+.dark {
   --bg-color: #0f172a;
   --text-color: #f8fafc;
   --card-bg: #1e293b;
 }
 ```
+
+> Si configuraste `mode: 'attribute'`, usa `[data-theme='dark']` (y `[data-theme='light']`) en vez de `.dark` / `.light`.
 
 ### 2. Mapea variables semánticas
 

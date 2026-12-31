@@ -2,21 +2,37 @@
 
 # 🎨 ngx-theme-stack
 
-**A simple and powerful headless theme manager for Angular.**  
-Built for performance, signal-driven reactivity, and SSR zero-flash support.
+[![npm version](https://img.shields.io/npm/v/ngx-theme-stack.svg?style=flat-square)](https://www.npmjs.com/package/ngx-theme-stack) [![license](https://img.shields.io/npm/l/ngx-theme-stack.svg?style=flat-square)](https://github.com/WanderleeDev/ngx-theme-stack/blob/main/LICENSE) [![angular](https://img.shields.io/badge/angular-v20+-dd0031.svg?style=flat-square&logo=angular)](https://angular.dev/) [![signals](https://img.shields.io/badge/signals-powered-a78bfa.svg?style=flat-square)](https://angular.dev/guide/signals) [![SSR](https://img.shields.io/badge/SSR-ready-4ade80.svg?style=flat-square)](https://angular.dev/guide/ssr) [![AI Skill](https://img.shields.io/badge/AI%20Skill-ready-6366f1.svg?style=flat-square)](https://ngx-theme-stack-docs.wanderlee.site/guides/agent-integration/) [![runtime size](https://img.shields.io/badge/runtime-~2.7%20kB%20min%2Bgzip-2ea44f?style=flat-square)](https://ngx-theme-stack-docs.wanderlee.site/guides/performance/)
 
-[![npm version](https://img.shields.io/npm/v/ngx-theme-stack.svg?style=flat-square)](https://www.npmjs.com/package/ngx-theme-stack)
-[![license](https://img.shields.io/npm/l/ngx-theme-stack.svg?style=flat-square)](https://github.com/WanderleeDev/ngx-theme-stack/blob/main/LICENSE)
-[![angular](https://img.shields.io/badge/angular-v20+-dd0031.svg?style=flat-square&logo=angular)](https://angular.dev/)
-[![signals](https://img.shields.io/badge/signals-powered-a78bfa.svg?style=flat-square)](https://angular.dev/guide/signals)
-[![SSR](https://img.shields.io/badge/SSR-ready-4ade80.svg?style=flat-square)](https://angular.dev/guide/ssr)
-[![AI Skill](https://img.shields.io/badge/AI%20Skill-ready-6366f1.svg?style=flat-square)](#-ai-code-assistants-integration)
+**Zero-flicker, SSR-safe multi-theme manager for Angular 20+ — configured with one `ng add`.**
 
-[⚡ StackBlitz Demo](https://stackblitz.com/~/github.com/WanderleeDev/stackblitz-demo) · [📚 Documentation](https://ngx-theme-stack-docs.wanderlee.site/) · [⭐ Star on GitHub](https://github.com/WanderleeDev/ngx-theme-stack)
+`ngx-theme-stack` is a headless, signal-driven theme manager for modern Angular applications. It applies your theme and native `color-scheme` hints before first paint, validates `localStorage`, and works with Angular CLI, Nx, and Bun.
+
+[📚 Documentation](https://ngx-theme-stack-docs.wanderlee.site/) · [⭐ Star on GitHub](https://github.com/WanderleeDev/ngx-theme-stack)
 
 ![ngx-theme-stack banner](https://raw.githubusercontent.com/WanderleeDev/ngx-theme-stack/refs/heads/main/projects/docs/public/banner.png)
 
 </div>
+
+---
+
+## Why ngx-theme-stack?
+
+A basic theme toggle takes a few lines, until SSR hydration, custom themes, and native browser widgets enter production:
+
+| Production concern | DIY `ThemeService` | `ngx-theme-stack` |
+| :--- | :--- | :--- |
+| **SSR initial white flash** | Manual `<script>` to maintain in `index.html` | `ng add` injects it; `sync` keeps it up to date |
+| **Native scrollbars and inputs** | Stay at browser defaults | Per-theme `color-scheme` applied before first paint |
+| **Corrupted `localStorage`** | `classList.add()` can throw or break styles | Strict validation in the anti-flash script and runtime |
+| **Multiple custom themes** | Manual state, rotation, and union types | Ready-to-use toggle, cycle, and select services |
+| **Hydration layout shift (CLS)** | Manual platform checks | `isHydrated()` signal for deterministic skeletons |
+
+**100% headless:** no components, styles, CSS framework, or DOM wrappers are imposed — style your controls with Tailwind CSS v4, Angular Material, or plain CSS.
+
+> **Lightweight by design**
+>
+> The npm package also ships the `ng-add`/`sync` schematics and AI skill templates, so its download and unpacked size look larger than the runtime. None of that tooling reaches your app: the library is fully tree-shakeable, has **zero third-party runtime dependencies** (only `tslib`), and adds about **2.7 kB min+gzip** to a production Angular bundle (measured with Angular externalized).
 
 ---
 
@@ -27,162 +43,169 @@ Built for performance, signal-driven reactivity, and SSR zero-flash support.
 - **🧱 Angular Signals:** Built natively with reactive signals for maximum performance.
 - **🌍 SSR & Hydration Ready:** Guaranteed zero flicker or layout shift on startup.
 - **🔄 Extensible & Custom Themes:** Seamlessly add sepia, sunset, or custom color palettes.
-- **🎛️ Per-Theme Color Scheme Hints:** Declara el `color-scheme` para cada custom theme y deja que los widgets nativos del browser (scrollbars, inputs) coincidan con el tema activo.
+- **🎛️ Per-Theme Color Scheme Hints:** Declare the `color-scheme` for each custom theme so native browser widgets (scrollbars, inputs) match the active theme.
 - **🤖 AI Code Assistants Integration:** Work with AI coding assistants using the generated `SKILL.md` standard.
 
 ---
 
-## 📦 Installation
+## Installation
+
+### Angular CLI
 
 ```bash
 ng add ngx-theme-stack
 ```
 
-> [!TIP]
-> **Using Bun?**
-> Since `ng add` is not supported in Bun environments, use the manual two-step process:
->
-> ```bash
-> bun add ngx-theme-stack
-> ng generate ngx-theme-stack:ng-add
-> ```
+### Nx monorepo
 
-> [!TIP]
-> **Using an Nx monorepo?**
-> Since `ng add` doesn't run in Nx workspaces, use the Nx-native two-step process:
->
-> ```bash
-> nx add ngx-theme-stack
-> nx g ngx-theme-stack:ng-add --project <app-name>
-> ```
+```bash
+nx add ngx-theme-stack
+nx g ngx-theme-stack:ng-add --project <app-name>
+```
+
+### Bun
+
+```bash
+bun add ngx-theme-stack
+ng generate ngx-theme-stack:ng-add
+```
 
 ---
 
-## 🛠️ Quick Start
+## Quick Start
 
-Below is a simple example of a standalone theme toggle component.
+### 1. Register the provider
 
-> [!TIP]
-> **💡 Architecture Best Practice:**
-> Isolate the theme switcher logic (using `ThemeToggleService`, `ThemeCycleService`, or `ThemeSelectService`) in dedicated switcher components rather than injecting them directly into the root `AppComponent`.
->
-> This keeps your root component clean, respects the single-responsibility principle, and ensures that theme-switching UI elements are highly reusable. Only inject the service at the root level if the root UI structure itself needs to dynamically react to theme changes (e.g., for dynamic logo assets or theme-dependent styles not covered by CSS variables).
+`ng add` configures this for you. Manual setup in `app.config.ts`:
 
 ```typescript
-import { inject, Component } from '@angular/core';
+import { ApplicationConfig } from '@angular/core';
+import { provideThemeStack } from 'ngx-theme-stack';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideThemeStack()],
+};
+```
+
+Built-in `system`, `light`, and `dark` themes are included by default, using `'system'` as the initial preference. See [Configuration](https://ngx-theme-stack-docs.wanderlee.site/guides/configuration/) for all options.
+
+### 2. Inject the service that matches your UI
+
+| Use case | Service | Key API |
+| :--- | :--- | :--- |
+| **Binary switch** (Light / Dark) | `ThemeToggleService` | `toggle()`, `isDark()`, `isHydrated()` |
+| **Sequential rotation** (3+ themes) | `ThemeCycleService` | `cycle()`, `selectedTheme()`, `availableThemes` |
+| **Direct selection** (dropdown, radios) | `ThemeSelectService` | `select(theme)`, `selectedTheme()`, `availableThemes` |
+
+All services also expose `resolvedTheme()`, `resolvedScheme()`, `isLight()`, `isSystem()`, and `isHydrated()`.
+
+```typescript
+import { Component, inject } from '@angular/core';
 import { ThemeToggleService } from 'ngx-theme-stack';
 
 @Component({
   selector: 'app-theme-toggle',
   template: `
     @if (theme.isHydrated()) {
-      <button (click)="theme.toggle()">
-        {{ theme.isDark() ? '🌙' : '☀️' }}
+      <button type="button" (click)="theme.toggle()">
+        {{ theme.isDark() ? '☀️ Light' : '🌙 Dark' }}
       </button>
     } @else {
-      <!-- Placeholder matching dimensions to prevent layout shifts -->
-      <div
-        class="theme-toggle-skeleton"
-        style="width: 40px; height: 40px; background: #e2e8f0; border-radius: 4px;"
-      ></div>
+      <span class="theme-toggle-skeleton" aria-hidden="true"></span>
     }
   `,
 })
-export class ThemeToggle {
+export class ThemeToggleComponent {
   protected readonly theme = inject(ThemeToggleService);
 }
 ```
 
+> **Tip:** Keep theme controls in leaf switcher components instead of injecting them into your root `AppComponent`. This keeps your app shell from re-evaluating on every theme change.
+
 ---
 
-## 🎛️ Per-Theme Color Scheme Hints
+## Custom Themes & Tailwind CSS v4
 
-When you use custom themes, the library can also apply a `color-scheme` hint to the root element so that native UI widgets (scrollbars, form controls) match the active theme.
+Built-in `system`, `light`, and `dark` are always available. Add custom themes using the string or object form (both are first-class and can be mixed):
 
 ```typescript
-// String form — shorthand (no explicit hint for custom themes)
-provideThemeStack({
-  themes: ['sepia', 'ocean'] as const,
-})
+import { provideThemeStack } from 'ngx-theme-stack';
 
-// Object form — explicit hint per custom theme
 provideThemeStack({
   themes: [
+    'forest',
     { name: 'sepia', scheme: 'light' },
-    { name: 'ocean', scheme: 'dark' },
-  ] as const,
-})
+    { name: 'midnight', scheme: 'dark' },
+  ],
+  defaultTheme: 'system',
+});
 ```
 
-Both forms are first-class and can be mixed in the same array:
+`scheme` accepts `'light' | 'dark' | 'auto'` (default: `'auto'`) and only affects native browser widgets such as scrollbars and form controls. Theme names must be valid CSS identifiers; invalid names throw `NgxThemeStackError`.
 
-```typescript
-provideThemeStack({
-  themes: ['light', 'dark', 'system', { name: 'forest' }] as const,
-  // 'light' and 'dark' keep their implicit hint; 'forest' defaults to 'auto' (no hint)
-})
+With **Tailwind CSS v4**, the recommended approach is to map your theme variables to semantic tokens so utility classes follow every theme automatically:
+
+```css
+/* src/themes.css */
+:root,
+.light {
+  --bg-color: #ffffff;
+  --text-color: #1a1a1a;
+}
+
+.dark {
+  --bg-color: #0f172a;
+  --text-color: #f8fafc;
+}
+
+/* src/styles.css */
+@import "tailwindcss";
+
+@theme {
+  --color-main-bg: var(--bg-color);
+  --color-main-text: var(--text-color);
+}
 ```
 
-`scheme` values:
+Then use `bg-main-bg text-main-text` in your templates — no `dark:` prefix needed. Use `[data-theme='dark']` instead of `.dark` if you configured `mode: 'attribute'`.
 
-| Value   | Effect on `color-scheme`            |
-|---------|-------------------------------------|
-| `'light'` | Sets `color-scheme: light` on the root element while the theme is active. |
-| `'dark'`  | Sets `color-scheme: dark`. |
-| `'auto'`  | No hint is set; the browser decides, usually from the OS. Also the default when `scheme` is omitted. |
+If you specifically want Tailwind's `dark:` variant tied to the active class, you can opt in with `@custom-variant dark (&:where(.dark, .dark *));` (or the `data-theme` selector in attribute mode). In that case `dark:` only targets the built-in dark theme; semantic tokens remain the better choice for multi-theme palettes.
 
-Any other value is invalid and falls back to `'auto'`. The hint is applied to `<html>` in the runtime and in the anti-flash script (before Angular boots), and is regenerated by the `sync` schematic — which drops an invalid `scheme` and warns about it instead of writing it back.
+Whenever you add, remove, or rename themes, run the `sync` schematic to regenerate the anti-flash script (`ng add` also wires it into `prebuild`/`prestart`):
+
+```bash
+ng generate ngx-theme-stack:sync
+```
 
 ---
 
-## 🏷️ Theme Names
+## SSR & Hydration
 
-A theme name becomes a CSS class (`.name`) in class mode and is written into
-`classList`, so it has to be usable as a CSS identifier. Names must match:
-
-```
-/^-?[a-zA-Z_][a-zA-Z0-9_-]*$/
-```
-
-| Name | Accepted | Why |
-|------|----------|-----|
-| `lucky`, `lucky-theme`, `lucky_theme`, `lucky2`, `_lucky`, `-lucky` | ✅ | usable as-is |
-| `2lucky` | ❌ | `.2lucky` is invalid CSS, so the browser would drop the whole rule and the theme would silently lose its styles |
-| `lucky theme` | ❌ | `classList.add` throws `InvalidCharacterError` on ASCII whitespace |
-| `lucky.theme` | ❌ | `.lucky.theme` matches two classes, but the class token is the single string `lucky.theme`, so the styles would never apply — with no error at all |
-| `sueño`, `café` | ❌ | deliberately ASCII-only. Valid CSS, but a narrower subset is easier to reason about; rejected on purpose, not by accident |
-
-`provideThemeStack()` throws `NgxThemeStackError` for a name that does not match,
-so a bad name is a build error instead of a silent first-paint flash. The
-`ng-add` prompt re-asks with the reason, and `sync` reports invalid names it finds
-in an existing config.
-
-> The same pattern is inline in the anti-flash script, which validates the
-> untrusted `localStorage` value before writing it to the DOM.
+- Use `critters` (default) for SSR/SSG; use `blocking` when you prefer HTTP-cacheable theme stylesheets.
+- Inject theme services in leaf switcher components to avoid re-rendering your whole shell.
+- Render a fixed-size skeleton behind `isHydrated()` to avoid layout shift while Angular hydrates — as shown in the Quick Start example above.
 
 ---
 
-## 📚 Advanced Guides & Documentation
+## Documentation
 
-For details on more advanced topics, check out the official guides:
-
-- **[⚙️ Getting Started & Configuration](https://ngx-theme-stack-docs.wanderlee.site/guides/getting-started/)** - Detailed setup options and configuration properties.
-- **[🎨 Styling & Custom Themes](https://ngx-theme-stack-docs.wanderlee.site/guides/styling/)** - Learn how to define CSS variables for custom themes.
-- **[🌪️ Tailwind CSS v4 Integration](https://ngx-theme-stack-docs.wanderlee.site/guides/tailwind/)** - Map variables natively to Tailwind v4 theme configurations.
-- **[⚡ Performance & Anti-Flash Strategies](https://ngx-theme-stack-docs.wanderlee.site/guides/performance/)** - Learn how the zero-flash system works and how to choose between `critters` and `blocking` modes.
-- **[🤖 AI Agent Skill Setup](https://ngx-theme-stack-docs.wanderlee.site/guides/agent-integration/)** - Work with AI code assistants using the generated `SKILL.md` standard.
-- **[🛡️ API Reference](https://ngx-theme-stack-docs.wanderlee.site/reference/api/)** - Deep dive into convenience services, methods, and `CoreThemeService` signals.
+- **[Getting Started](https://ngx-theme-stack-docs.wanderlee.site/guides/getting-started/)** — installation details and configuration modes.
+- **[Styling & Custom Themes](https://ngx-theme-stack-docs.wanderlee.site/guides/styling/)** — CSS variables and custom palettes.
+- **[Tailwind CSS v4](https://ngx-theme-stack-docs.wanderlee.site/guides/tailwind/)** — native Tailwind integration.
+- **[Performance & Anti-Flash](https://ngx-theme-stack-docs.wanderlee.site/guides/performance/)** — how zero-flash works and choosing a strategy.
+- **[AI Agent Integration](https://ngx-theme-stack-docs.wanderlee.site/guides/agent-integration/)** — generated `SKILL.md` for coding assistants.
+- **[API Reference](https://ngx-theme-stack-docs.wanderlee.site/reference/api/)** — services, signals, methods, and errors.
 
 ---
 
-## 🤝 Contributing & Issues
+## Support
 
-Contributions are welcome! If you find a bug or have a suggestion, feel free to open an issue or submit a pull request:
-- Report bugs or request features on [GitHub Issues](https://github.com/WanderleeDev/ngx-theme-stack/issues).
-- For local development guidelines (how to build, test, and run the docs), please refer to the workspace [README](../../README.md).
+If `ngx-theme-stack` saves you time, consider giving the repository a **star on GitHub** — it helps other Angular developers discover the project.
 
----
+- [Star the repo](https://github.com/WanderleeDev/ngx-theme-stack)
+- [Report a bug or request a feature](https://github.com/WanderleeDev/ngx-theme-stack/issues)
+- [Explore the docs](https://ngx-theme-stack-docs.wanderlee.site/)
 
-## 📄 License
+## License
 
-[MIT](https://github.com/WanderleeDev/ngx-theme-stack/blob/main/LICENSE)
+MIT © [WanderleeDev](https://github.com/WanderleeDev)
